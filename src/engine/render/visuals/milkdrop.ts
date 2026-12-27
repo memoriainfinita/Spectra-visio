@@ -63,11 +63,12 @@ const DELETERS = {
   createSampler: 'deleteSampler',
   createVertexArray: 'deleteVertexArray',
 } as const
-type Created = [(typeof DELETERS)[keyof typeof DELETERS], GLObject]
+type Created = Map<GLObject, (typeof DELETERS)[keyof typeof DELETERS]>
 
 // The app's context as Butterchurn sees it: the default framebuffer (its screen) becomes
-// `screen()`, and every object it creates is recorded so it can be deleted.
-function sharedContext(gl: WebGL2RenderingContext, screen: () => WebGLFramebuffer, created: Created[]): WebGL2RenderingContext {
+// `screen()`, and every object it creates is recorded so it can be deleted. It never deletes
+// a shader: each goes with its program once that is linked.
+function sharedContext(gl: WebGL2RenderingContext, screen: () => WebGLFramebuffer, created: Created): WebGL2RenderingContext {
   const fns = new Map<PropertyKey, unknown>()
   return new Proxy(gl, {
     get(target, key) {
@@ -82,8 +83,21 @@ function sharedContext(gl: WebGL2RenderingContext, screen: () => WebGLFramebuffe
         const del = DELETERS[key as keyof typeof DELETERS]
         fn = (...args: unknown[]) => {
           const obj = (value as (...a: unknown[]) => GLObject | null).apply(target, args)
-          if (obj) created.push([del, obj])
+          if (obj) created.set(obj, del)
           return obj
+        }
+      } else if (key === 'linkProgram') {
+        fn = (p: WebGLProgram) => {
+          target.linkProgram(p)
+          for (const s of target.getAttachedShaders(p) ?? []) {
+            target.deleteShader(s)
+            created.delete(s)
+          }
+        }
+      } else if (key === 'deleteProgram') {
+        fn = (p: WebGLProgram) => {
+          target.deleteProgram(p)
+          created.delete(p)
         }
       } else {
         fn = (value as (...a: unknown[]) => unknown).bind(target)
@@ -104,6 +118,15 @@ function restoreState(gl: WebGL2RenderingContext): void {
   gl.activeTexture(gl.TEXTURE0)
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4)
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+}
+
+// Loads a preset and deletes the two programs it replaces, which Butterchurn forgets.
+function loadPreset(viz: MilkdropVisualizer, gl: WebGL2RenderingContext, data: object, blend: number): void {
+  const r = viz.renderer
+  const shaders = [r.warpShader, r.prevWarpShader, r.compShader, r.prevCompShader]
+  const before = shaders.map((s) => s.shaderProgram)
+  viz.loadPreset(data, blend)
+  shaders.forEach((s, i) => s.shaderProgram !== before[i] && gl.deleteProgram(before[i]))
 }
 
 const toByte = (v: number) => 128 + Math.max(-1, Math.min(1, v)) * 127
@@ -127,7 +150,7 @@ export const milkdrop: VisualGL = {
     const bcVao = gl.createVertexArray()!
     // Butterchurn's screen.
     const out = new Target(gl)
-    const created: Created[] = []
+    const created: Created = new Map()
     const shared = sharedContext(gl, () => out.framebuffer, created)
     const canvas = { getContext: () => shared } as unknown as HTMLCanvasElement
     const levels: AudioLevels = {
@@ -166,7 +189,7 @@ export const milkdrop: VisualGL = {
         if (index !== preset) {
           const data = library.presets[MILKDROP_PRESETS[index]]
           // The first preset appears at once; later ones blend in.
-          if (data) viz.loadPreset(data, preset < 0 ? 0 : p.blend)
+          if (data) loadPreset(viz, shared, data, preset < 0 ? 0 : p.blend)
           preset = index
         }
         const a = f.analysis
@@ -197,8 +220,8 @@ export const milkdrop: VisualGL = {
         gl.deleteVertexArray(bcVao)
         out.dispose()
         // Butterchurn has no dispose: everything it created goes here.
-        for (const [del, obj] of created) (gl[del] as (o: GLObject) => void).call(gl, obj)
-        created.length = 0
+        for (const [obj, del] of created) (gl[del] as (o: GLObject) => void).call(gl, obj)
+        created.clear()
         viz = null
       },
     }

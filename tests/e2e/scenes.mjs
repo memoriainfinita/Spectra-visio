@@ -41,6 +41,14 @@ check('still saved after a reload', (await page.locator('.panel.presets').getByR
 // And can be deleted; the examples stay.
 await page.locator('.panel.presets').getByRole('button', { name: 'Borrar la escena Mi escena' }).click()
 check('deleted', (await page.locator('.panel.presets').getByRole('button', { name: /^Mi escena/ }).count()) === 0)
+// The notice brings it back, and so does Ctrl Z; let go, it stays deleted.
+const saved = () => page.locator('.panel.presets').getByRole('button', { name: /^Mi escena/ }).count()
+await page.locator('.notices button').click()
+check('back with the notice', (await saved()) === 1)
+await page.locator('.panel.presets').getByRole('button', { name: 'Borrar la escena Mi escena' }).click()
+await page.keyboard.press('Control+z')
+check('back with Ctrl Z', (await saved()) === 1)
+await page.locator('.panel.presets').getByRole('button', { name: 'Borrar la escena Mi escena' }).click()
 check('examples stay', (await page.locator('.panel.presets').getByRole('button', { name: 'Espectáculo' }).count()) === 1)
 
 log('page errors:', errors.length ? errors.join(' | ') : 'none')

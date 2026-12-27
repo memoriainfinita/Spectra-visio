@@ -1,6 +1,6 @@
 ---
 created: 2026-09-29
-last_updated: 2026-11-20
+last_updated: 2026-12-27
 ---
 
 # Spectra-visio — state
@@ -20,8 +20,8 @@ Visualizador de audio en tiempo real para navegador, reconstruido desde cero en 
 - Las 10 fases de `docs/arquitectura.md`, el rediseño de la interfaz (5 fases) y todas las funciones de `docs/funciones.md` están hechos. Base: TypeScript 7, React 19, Vite 8, Vitest 5, store propio, español e inglés, ajustes en IndexedDB, disposición con muelles, CI con despliegue a Pages
 - Repo público `memoriainfinita/Spectra-visio`; Pages en https://memoriainfinita.github.io/Spectra-visio/. Subido el 2026-11-17 a petición de mykl: `origin/main` y `main` coinciden (hasta la decisión de la escena de arranque); los arreglos de la auditoría, de los defectos de diseño y el estado ya están en GitHub y Pages los despliega por CI El 2026-11-17 se subió hasta `f80cf89` a petición de mykl, con la escena de ejemplo única; antes de ese push, GitHub estaba en `c8c38f0`.
 - Guía de uso en inglés: `docs/guide/` (índice «quiero… → página» y seis páginas), con capturas en `docs/guide/img/` y la principal en `docs/Spectra-visio-demo.png`, hechas por `scripts/screenshots.mjs` (Playwright, Firefox, inglés, silenciado, pista sintética; `pnpm build`, `pnpm exec vite preview --port 4181` y `node scripts/screenshots.mjs`). Si cambia la interfaz, relanzarlo. Escrita a partir de `funciones.md` y de la interfaz; sin revisar por mykl
-- Comprobaciones del 2026-11-20, sobre `b472d67` (cierre): typecheck, 288 tests unitarios, build y `pnpm audit --prod` (sin vulnerabilidades conocidas) en verde. Batería completa de e2e en Firefox y Chrome: 90 de 92 ejecuciones `ok`; `layers` en Firefox (400 s, `SIGTERM`) y `obs` en Firefox (todas sus comprobaciones pasaron y el guion se quedó colgado cerrando el servidor falso) fallaron, y pasaron los dos al repetirlos solos: intermitentes con la máquina cargada, no de la versión. «En verde» significa que el guion no se colgó ni imprimió `FAIL` (`tests/e2e/README.md`: no son aserciones). Los e2e corren contra `dist`: `pnpm build` antes. Historial de comprobaciones anteriores en `state-history.md`
-- Auditoría del 2026-11-16 (Claude, a petición de mykl): arreglados tres fallos y cuatro riesgos, cada uno reproducido antes en Chrome silenciado. Sin leer: `src/ui`, visualizaciones, efectos, lectores de shaders, análisis previo y muelles (solo barrido automático de claves de traducción, clases CSS y exportaciones). Firefox con la ventana principal oculta no se pudo medir (sin CDP en el Playwright de Firefox). Detalle en `state-history.md`
+- Comprobaciones del 2026-12-27, sobre los arreglos de la segunda auditoría: typecheck, 296 tests unitarios y build en verde. Batería completa de e2e en Firefox y Chrome: 83 de 92 a la primera; los nueve fallos y `record` se corrigieron o repitieron y pasan en los dos. Los cambios posteriores a la batería son la etiqueta del aviso, el borrado de la grabación y guiones. «En verde» significa que el guion no se colgó ni imprimió `FAIL` (`tests/e2e/README.md`: no son aserciones). Los e2e corren contra `dist`: `pnpm build` antes. Historial de comprobaciones anteriores en `state-history.md`
+- Auditorías del 2026-11-16 y del 2026-12-27 (Claude, a petición de mykl): entre las dos se ha leído todo el código; hallazgos arreglados. Detalle en `state-history.md`. Lo del 2026-12-27 no lo ha visto mykl
 
 - Escenas de ejemplo (2026-11-17, a petición de mykl): las siete se sustituyeron por una sola, «Espectáculo» (`src/engine/scene/demos.ts`), con una paleta por columna. Mirada en Chrome silenciado y sin música: en silencio varias columnas se ven oscuras, y cómo queda con sonido real no se ha visto. Sin revisar por mykl. `DEMOS` sigue siendo una lista, por si se añade otra. Los presets de Milkdrop no se han tocado
 - Defectos vistos el 2026-11-10, arreglados el 2026-11-16 sin que mykl los haya visto en su Firefox (medidos en Chrome a 1280 × 800, 1000 y 820 px; el porqué en `state-history.md`): barra Actuación cortada y oculta tras Mandos y Mi panel; barra superior pisada a 820 px; Clips con scroll horizontal; escena «Espectáculo completo» quemada a blanco en silencio; «Importar» y «Exportar todos» sin decir que son de presets. Los diseños de fábrica nuevos solo los ve quien no ha tocado los diseños o pulsa Restablecer: el navegador guarda los cuatro de fábrica en cuanto cambia algo, y esos conservan la disposición antigua (mykl, que los tiene guardados, debe restablecer Directo y Portátil). Quedan vistos de esa lista:
@@ -54,7 +54,9 @@ Visualizador de audio en tiempo real para navegador, reconstruido desde cero en 
 ## Patterns
 
 - [render] Animación por tiempo: todo lo que se mueve depende del tiempo entre fotogramas; las velocidades que dependen del audio se acumulan en fases. Confirmed 2026-10.
-- [render] Estelas por fundido siempre a negro: con alfa baja el redondeo de 8 bits deja residuo visible sobre otros fondos. Confirmed 2026-10.
+- [render] Estelas por fundido siempre a negro y con `fade` (`visual.ts`), que además quita el residuo que deja el redondeo de 8 bits en Chrome. Confirmed 2026-12.
+- [ui] Lo que se dibuja cada fotograma en un panel va con `whileShown` (`src/ui/hooks.ts`): los paneles de las pestañas cerradas siguen montados. Confirmed 2026-12.
+- [ui] Un borrado que Ctrl Z de la escena no cubre se ofrece deshacer con `offerUndo` (`src/app/undoable.ts`). Confirmed 2026-12.
 - [pnpm] pnpm 11 con `allowBuilds: esbuild: false` en `pnpm-workspace.yaml`, como nona y sadhana. Confirmed 2026-10.
 - [stack] Base como nona: tsconfig estricto, `base: './'` en Vite, CI que publica en Pages solo si pasan typecheck, tests y build. Confirmed 2026-10.
 - [audio] Reproducción desde audio decodificado y programada en tiempo del AudioContext; `<audio>` solo para pistas largas. Confirmed 2026-10.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PREPASS_RATE, fitGrid, loudness, peak, roughTempo, sections, spectrum } from './features'
+import { PREPASS_RATE, fitGrid, loudness, peak, playedLoudness, roughTempo, sections, spectrum } from './features'
 
 const R = PREPASS_RATE
 
@@ -39,6 +39,14 @@ describe('loudness', () => {
     // The 400 ms blocks across the cut are partly silent but pass the relative gate.
     expect(Math.abs(loudness([withSilence], R) + 9.03)).toBeLessThan(0.15)
     expect(loudness([new Float32Array(R * 5)], R)).toBe(-Infinity)
+  })
+})
+
+describe('playedLoudness', () => {
+  it('reads a mono track as loud as the same track in stereo', () => {
+    const sine = signal(5, (t) => 0.5 * Math.sin(2 * Math.PI * 997 * t))
+    expect(playedLoudness([sine], R)).toBeCloseTo(-6.02, 1)
+    expect(playedLoudness([sine], R)).toBeCloseTo(playedLoudness([sine, sine], R), 5)
   })
 })
 

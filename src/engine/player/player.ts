@@ -21,6 +21,13 @@ const META_CONCURRENCY = 2
 
 type Source = { kind: 'buffer'; buffer: AudioBuffer } | { kind: 'element'; file: File; duration: number }
 
+// A list taken out whole, kept until it is put back or let go.
+export interface TakenList {
+  tracks: Track[]
+  currentId: string | null
+  position: number
+}
+
 export class Player {
   readonly state = createStore<PlayerState>({
     tracks: [],
@@ -62,6 +69,7 @@ export class Player {
   // say nothing.
   private readonly knownMeta = new Map<string, TrackMeta>()
   private metaQueue: string[] = []
+  private taken: TakenList | null = null
   private metaRunning = 0
 
   // ---- Queue -------------------------------------------------------------------------
@@ -151,14 +159,41 @@ export class Player {
     this.rescheduleNext()
   }
 
-  clear(): void {
+  // Empties the list and keeps what it held, tags and covers included, for `putBack`.
+  takeAll(): TakenList {
+    if (this.taken) this.letGo(this.taken)
+    const { tracks, currentId } = this.state.get()
+    const taken: TakenList = { tracks, currentId, position: this.position() }
+    this.taken = taken
     this.stop()
-    for (const t of this.state.get().tracks) releaseMeta(t.meta)
     this.cache.clear()
-    this.metaJobs.clear()
-    this.metaQueue = []
     this.setTracks([])
-    this.state.set((s) => ({ ...s, currentId: null, error: null }))
+    this.state.set((s) => ({ ...s, currentId: null, duration: 0, error: null }))
+    return taken
+  }
+
+  // The tracks go back before any added since, paused where they were.
+  putBack(list: TakenList): void {
+    if (this.taken !== list) return
+    this.taken = null
+    this.setTracks([...list.tracks, ...this.state.get().tracks])
+    if (!this.state.get().currentId && list.currentId) {
+      this.pausedAt = list.position
+      this.state.set((s) => ({ ...s, currentId: list.currentId, status: 'paused', duration: 0 }))
+    } else this.rescheduleNext()
+  }
+
+  letGo(list: TakenList): void {
+    if (this.taken !== list) return
+    this.taken = null
+    const ids = new Set(list.tracks.map((t) => t.id))
+    for (const t of list.tracks) {
+      releaseMeta(t.meta)
+      releaseMeta(this.knownMeta.get(t.id) ?? null)
+      this.knownMeta.delete(t.id)
+      this.metaJobs.delete(t.id)
+    }
+    this.metaQueue = this.metaQueue.filter((id) => !ids.has(id))
   }
 
   private setTracks(tracks: Track[]): void {
@@ -169,7 +204,20 @@ export class Player {
   }
 
   private updateTrack(id: string, update: (t: Track) => Track): void {
-    this.state.set((s) => ({ ...s, tracks: s.tracks.map((t) => (t.id === id ? update(t) : t)) }))
+    const change = (tracks: Track[]) => tracks.map((t) => (t.id === id ? update(t) : t))
+    if (this.taken) this.taken.tracks = change(this.taken.tracks)
+    this.state.set((s) => ({ ...s, tracks: change(s.tracks) }))
+  }
+
+  // Every track there is something to keep for: the list's and those taken out of it.
+  keptIds(): Set<string> {
+    return new Set([...this.state.get().tracks, ...(this.taken?.tracks ?? [])].map((t) => t.id))
+  }
+
+  // In the list, or in the one taken out.
+  private find(id: string): Track | undefined {
+    const same = (t: Track) => t.id === id
+    return this.state.get().tracks.find(same) ?? this.taken?.tracks.find(same)
   }
 
   // ---- Transport ---------------------------------------------------------------------
@@ -578,7 +626,7 @@ export class Player {
   }
 
   private async readTrackMeta(id: string): Promise<TrackMeta | null> {
-    const track = this.state.get().tracks.find((t) => t.id === id)
+    const track = this.find(id)
     if (!track?.file) return null
     let meta: TrackMeta
     try {
@@ -593,7 +641,7 @@ export class Player {
       if (fromTags.cover && known.cover) URL.revokeObjectURL(known.cover)
       meta = { ...known, ...fromTags }
     }
-    if (!this.state.get().tracks.some((t) => t.id === id)) {
+    if (!this.find(id)) {
       releaseMeta(meta)
       return null
     }

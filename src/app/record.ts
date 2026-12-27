@@ -6,6 +6,7 @@ import { MemorySink, Recorder, bitrates, extensionOf, pickMime, recordingName, t
 import { opfsSupported } from '../storage/opfs'
 import { analysis, renderer } from './engine'
 import { settingsStore } from './settings'
+import { offerUndo } from './undoable'
 
 // Recording the output with its sound. The file goes into OPFS as it is made and is
 // downloaded when it stops; the last one stays there to download again, or to recover when
@@ -31,6 +32,27 @@ export const mimeSupported = typeof MediaRecorder !== 'undefined' ? pickMime((t)
 
 export const recordStore = createStore<RecordState>({ status: 'idle', started: 0, bytes: 0, mime: mimeSupported, error: null, kept: null })
 
+// Name of a deleted recording whose file waits for its notice to go: a page closed meanwhile
+// leaves the deletion to the next start.
+const DELETED_KEY = 'spectra.deletedRecording'
+
+function markDeleted(name: string | null): void {
+  try {
+    if (name) localStorage.setItem(DELETED_KEY, name)
+    else localStorage.removeItem(DELETED_KEY)
+  } catch {
+    // Without it, a page closed right after deleting shows the recording again.
+  }
+}
+
+function wasDeleted(name: string): boolean {
+  try {
+    return localStorage.getItem(DELETED_KEY) === name
+  } catch {
+    return false
+  }
+}
+
 let recorder: Recorder | null = null
 let audioOut: MediaStreamAudioDestinationNode | null = null
 let delay: DelayNode | null = null
@@ -40,9 +62,10 @@ let restoreAuto = false
 export async function initRecord(): Promise<void> {
   if (!opfsSupported) return
   const file = await lastRecording()
-  // Cut short before anything was written.
-  if (file && !file.size) await deleteLastRecording()
+  // Cut short before anything was written, or deleted right before the page closed.
+  if (file && (!file.size || wasDeleted(file.name))) await deleteLastRecording()
   else if (file) recordStore.set((s) => ({ ...s, kept: { name: file.name, size: file.size } }))
+  markDeleted(null)
 }
 
 export function toggleRecording(): void {
@@ -143,9 +166,26 @@ export async function downloadKept(): Promise<void> {
   else recordStore.set((s) => ({ ...s, kept: null }))
 }
 
-export async function deleteKept(): Promise<void> {
-  await deleteLastRecording()
+// The file goes when the notice does; a recording made meanwhile takes its place first.
+export function deleteKept(): void {
+  const { kept, status } = recordStore.get()
+  if (!kept || status !== 'idle') return
   recordStore.set((s) => ({ ...s, kept: null }))
+  markDeleted(kept.name)
+  const free = () => recordStore.get().status === 'idle' && !recordStore.get().kept
+  offerUndo(
+    'record.deleted',
+    { name: kept.name },
+    () => {
+      markDeleted(null)
+      if (free()) recordStore.set((s) => ({ ...s, kept }))
+    },
+    () => {
+      void lastRecording()
+        .then((file) => (file?.name === kept.name && free() ? deleteLastRecording() : undefined))
+        .then(() => markDeleted(null))
+    },
+  )
 }
 
 function download(file: File): void {

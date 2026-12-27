@@ -1,6 +1,7 @@
 import { FolderPlus, GripVertical, Plus, Trash, X } from 'lucide-react'
 import { useState } from 'react'
 import { addPicked, persistence, player } from '../app/engine'
+import { clearQueue } from '../app/queue'
 import { trackAnalysisStore } from '../app/trackAnalysis'
 import { pickFiles, pickFolder } from '../engine/player/pick'
 import { trackTitle } from '../engine/player/types'
@@ -31,7 +32,7 @@ export function Queue() {
           <button className="btn" onClick={() => void pickFolder().then(addPicked)}>
             <FolderPlus size={16} /> {t('queue.addFolder')}
           </button>
-          <button className="icon-btn" title={t('queue.clear')} aria-label={t('queue.clear')} disabled={!s.tracks.length} onClick={() => player.clear()}>
+          <button className="icon-btn" title={t('queue.clear')} aria-label={t('queue.clear')} disabled={!s.tracks.length} onClick={clearQueue}>
             <Trash size={16} />
           </button>
         </div>
@@ -93,7 +94,8 @@ export function Queue() {
                     const to = i + (e.key === 'ArrowUp' ? -1 : 1)
                     if (to < 0 || to >= s.tracks.length) return
                     player.move(i, to)
-                    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-track="${track.id}"]`)?.focus())
+                    const doc = e.currentTarget.ownerDocument
+                    requestAnimationFrame(() => doc.querySelector<HTMLElement>(`[data-track="${track.id}"]`)?.focus())
                   }}
                   disabled={unavailable}
                   title={track.failed ? t('queue.failed') : unavailable ? t('queue.unavailable') : undefined}

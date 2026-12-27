@@ -22,7 +22,7 @@ Every action has a key, listed and editable in **Settings › Keyboard shortcuts
 
 ![Settings, Keyboard shortcuts](img/shortcuts.png)
 
-`Space` plays or pauses, `T` taps the tempo, `A` turns Auto on, `B`, `F` and `S` are blackout, freeze and strobe. With **Reduce flashes** in Settings › Accessibility the strobe is turned off and the image is limited so it does not flash more than three times a second. That limiter follows the WCAG guideline but it is not certified.
+`Space` plays or pauses (on a button reached with `Tab`, it presses the button), `T` taps the tempo, `A` turns Auto on, `B`, `F` and `S` are blackout, freeze and strobe. With **Reduce flashes** in Settings › Accessibility the strobe is turned off and the image is limited so it does not flash more than three times a second. That limiter follows the WCAG guideline but it is not certified.
 
 ## A projector or a second screen
 

@@ -2,6 +2,7 @@ import { get, set } from 'idb-keyval'
 import { createStore } from '../core/store'
 import { applyPreset, cleanName, exportPresets, normalizePresets, parsePresets, presetFrom, type Preset } from '../engine/scene/preset'
 import { sceneStore } from './scene'
+import { offerUndo, putBack } from './undoable'
 
 const KEY = 'presets'
 
@@ -35,7 +36,12 @@ export function loadPreset(id: string): void {
 }
 
 export function deletePreset(id: string): void {
-  presetsStore.set((list) => list.filter((p) => p.id !== id))
+  const list = presetsStore.get()
+  const i = list.findIndex((p) => p.id === id)
+  if (i < 0) return
+  const gone = list[i]
+  presetsStore.set((l) => l.filter((p) => p.id !== id))
+  offerUndo('presets.deleted', { name: gone.name }, () => presetsStore.set((l) => putBack(l, gone, i)))
 }
 
 function download(text: string, name: string): void {

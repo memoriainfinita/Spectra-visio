@@ -57,7 +57,9 @@ export function Popover({
       if (!box.current?.contains(e.target as Node)) setOpen(false)
     }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      // What is under it, the Inspector's sheet on a phone, stays open.
+      e.preventDefault()
       setOpen(false)
       trigger.current?.focus()
     }

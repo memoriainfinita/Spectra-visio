@@ -19,7 +19,7 @@ export const TAB_PANELS: Record<MobileTab, PanelId[]> = {
 
 export const SHEET_PANELS: PanelId[] = ['inspector']
 // Panels that sit inside another one.
-const INSIDE: Partial<Record<PanelId, PanelId>> = { overlays: 'inspector', auto: 'inspector' }
+export const INSIDE: Partial<Record<PanelId, PanelId>> = { overlays: 'inspector', auto: 'inspector' }
 
 export const mobileUi = createStore<{ tab: MobileTab; sheet: boolean }>({ tab: 'music', sheet: false })
 

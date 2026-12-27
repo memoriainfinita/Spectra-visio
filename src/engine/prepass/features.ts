@@ -112,6 +112,12 @@ export function loudness(channels: readonly Float32Array[], rate: number): numbe
   return lufs(mean(gated))
 }
 
+// Loudness as the player plays the track: one channel comes out of both speakers, which is
+// 3 dB more than BS.1770 reads in it.
+export function playedLoudness(channels: readonly Float32Array[], rate: number): number {
+  return loudness(channels, rate) + (channels.length === 1 ? 10 * Math.log10(2) : 0)
+}
+
 // ---- Spectrum ------------------------------------------------------------------------
 
 // In-place radix-2 FFT; re and im hold FRAME values.

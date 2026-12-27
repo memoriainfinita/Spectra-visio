@@ -75,6 +75,8 @@ export const starfield: Visual2D = {
 }
 
 const MAX_SPARKS = 4000
+// Hues of the bursts, picked at random: apart enough for the hue parameter to show.
+const BURST_HUES = [0, 45, 130, 200, 290]
 
 // A burst of sparks on every kick, at a random place, falling under gravity.
 export const fireworks: Visual2D = {
@@ -121,7 +123,7 @@ export const fireworks: Visual2D = {
         idle += f.dt
         // Without kicks, a small burst now and then so it never stays empty.
         if (d.beat || idle > 1.2) {
-          burst(Math.round(p.particles * (d.beat ? 0.6 + d.bass : 0.4)), 0.25 + d.energy * 0.35, (Math.random() * 360 + d.hue) % 360, aspect)
+          burst(Math.round(p.particles * (d.beat ? 0.6 + d.bass : 0.4)), 0.25 + d.energy * 0.35, BURST_HUES[Math.floor(Math.random() * BURST_HUES.length)] + d.hue, aspect)
           idle = 0
         }
         const dt = d.dt

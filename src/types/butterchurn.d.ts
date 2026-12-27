@@ -8,7 +8,14 @@ declare module 'butterchurn' {
     timeByteArrayR: Uint8Array
   }
 
+  // Inside, two pairs of programs: the preset shown and the one it blends from. Loading a
+  // preset compiles into the older pair.
+  interface PresetShader {
+    shaderProgram: WebGLProgram
+  }
+
   export interface MilkdropVisualizer {
+    renderer: { warpShader: PresetShader; prevWarpShader: PresetShader; compShader: PresetShader; prevCompShader: PresetShader }
     loadPreset(preset: object, blendSeconds: number): void
     setRendererSize(width: number, height: number, opts?: { pixelRatio?: number; textureRatio?: number }): void
     render(opts?: { audioLevels?: AudioLevels; elapsedTime?: number }): void

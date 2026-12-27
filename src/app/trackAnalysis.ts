@@ -14,7 +14,7 @@ import { settingsStore } from './settings'
 const KEY = 'trackAnalysis'
 const CACHE_MAX = 1000
 // Bumped when the analysis changes, so older results are redone.
-const VERSION = 2
+const VERSION = 3
 // Analysis reference level (the level that maps to 1) for a track of a given loudness: the
 // automatic levelling settled 9 to 31 dB below the integrated loudness on six tracks, 16 in
 // the middle.

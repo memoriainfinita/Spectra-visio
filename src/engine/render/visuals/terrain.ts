@@ -45,7 +45,6 @@ export const terrain: Visual2D = {
         const count = p.rows
         const horizon = height * 0.32
         const ground = height * 1.05
-        ctx.globalAlpha = Math.min(1, d.intensity)
         ctx.lineJoin = 'round'
         // New rows rise at the horizon and come closer. Back to front, so nearer ridges
         // cover the farther ones.
@@ -68,12 +67,15 @@ export const terrain: Visual2D = {
           ctx.closePath()
           ctx.fillStyle = '#000'
           ctx.fill()
+          // Only the lines dim: a see-through ridge would show the ones behind it.
+          ctx.globalAlpha = Math.min(1, d.intensity)
           ctx.beginPath()
           for (let i = 0; i < POINTS; i++) (i ? ctx.lineTo : ctx.moveTo).call(ctx, xs[i], ys[i])
           const hue = 300 - depth * 120 + d.treble * 60 + d.hue
           ctx.strokeStyle = `hsla(${hue}, 90%, ${45 + depth * 25 + (d.beat ? 10 : 0)}%, ${0.25 + depth * 0.75})`
           ctx.lineWidth = (0.8 + depth * 2) * dpr
           ctx.stroke()
+          ctx.globalAlpha = 1
         }
       },
     }

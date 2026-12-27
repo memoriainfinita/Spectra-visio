@@ -29,6 +29,7 @@ function SeekBar({ position, duration, label }: { position: number; duration: nu
     el.addEventListener('change', commit)
     return () => el.removeEventListener('change', commit)
   }, [])
+  const t = useT()
   const shown = drag ?? Math.min(position, duration)
   return (
     <div className="seek-row">
@@ -38,6 +39,7 @@ function SeekBar({ position, duration, label }: { position: number; duration: nu
         type="range"
         className="seek"
         aria-label={label}
+        aria-valuetext={t('player.seekValue', { at: formatTime(shown), total: formatTime(duration || null) })}
         min={0}
         max={duration}
         step={0.1}

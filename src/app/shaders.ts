@@ -8,6 +8,7 @@ import { USER_PREFIX, userVisual, type ShaderFormat, type UserShader } from '../
 import { DEFAULT_VISUAL } from '../engine/scene/scene'
 import { translate, type Lang, type MessageKey } from '../i18n'
 import { sceneStore } from './scene'
+import { offerUndo, putBack } from './undoable'
 
 // Shaders the user imported or pasted, kept in IndexedDB and offered as visualizations.
 
@@ -121,6 +122,11 @@ export async function importShaderFiles(files: File[], lang: Lang): Promise<{ ad
 // Layers showing the shader go back to the default visualization; its clips are emptied.
 export function deleteShader(id: string): void {
   const visual = USER_PREFIX + id
+  const list = shadersStore.get()
+  const i = list.findIndex((u) => u.id === id)
+  if (i < 0) return
+  const gone = list[i]
+  const before = sceneStore.get()
   sceneStore.set((s) => {
     if (!s.layers.some((l) => l.visual === visual || l.clips.some((c) => c?.visual === visual))) return s
     const layers = s.layers.map((l) => {
@@ -130,5 +136,11 @@ export function deleteShader(id: string): void {
     })
     return { ...s, layers }
   })
-  shadersStore.set((list) => list.filter((u) => u.id !== id))
+  shadersStore.set((l) => l.filter((u) => u.id !== id))
+  const after = sceneStore.get()
+  offerUndo('shaders.deleted', { name: gone.name }, () => {
+    shadersStore.set((l) => putBack(l, gone, i))
+    // The layers and clips it was on, unless the scene was edited meanwhile.
+    if (sceneStore.get() === after) sceneStore.set(before)
+  })
 }

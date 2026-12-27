@@ -1,6 +1,7 @@
 import { Search as SearchIcon } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { revealDock } from '../app/layout'
+import { LEVELS, setFolded, setLevel } from '../app/inspector'
+import { showDock } from '../app/layout'
 import { revealOnMobile } from '../app/mobile'
 import { runAction } from '../app/live'
 import { settingsStore } from '../app/settings'
@@ -12,6 +13,7 @@ import { dockOfPanel } from './dock/DockBody'
 import { panelNodes, type PanelId } from './dock/panels'
 import { actionLabel } from './actionLabel'
 import { SECTIONS, SECTION_TITLE } from './Settings'
+import { keepTabInside, setFocusByKeyboard } from './focus'
 import { keyLabel } from './Shortcuts'
 import { useStore } from './useStore'
 import { useT } from './useT'
@@ -35,9 +37,35 @@ const CONTROLS = 'button, input:not([type=hidden]), select, textarea, [role=slid
 // Lower case and without accents, so "estrobo" finds "Estrobo" and "camara" "Cámara".
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-function accessibleName(el: HTMLElement): string {
-  const label = el.getAttribute('aria-label') || (el as HTMLInputElement).labels?.[0]?.textContent || el.getAttribute('title') || el.textContent || ''
-  return label.replace(/\s+/g, ' ').trim()
+// Inside a label or a button, what is not its name: the control itself, its value and what a
+// closed section sums up.
+const NOT_NAME = 'select, button, textarea, label, .mono, .fold-meta, .badge, kbd'
+
+function textOf(root: HTMLElement): string {
+  const parts: string[] = []
+  const walk = (n: Node) => {
+    if (n.nodeType === 3) parts.push(n.textContent ?? '')
+    else if (!(n as Element).matches?.(NOT_NAME)) n.childNodes.forEach(walk)
+  }
+  root.childNodes.forEach(walk)
+  return parts.join(' ')
+}
+
+export function accessibleName(el: HTMLElement): string {
+  const label = (el as HTMLInputElement).labels?.[0]
+  const name = el.getAttribute('aria-label') || (label && textOf(label)) || el.getAttribute('title') || textOf(el) || el.getAttribute('placeholder') || ''
+  return name.replace(/\s+/g, ' ').trim()
+}
+
+// Opens what `el` is closed in: a level or a section of the Inspector, a details, a menu.
+function openAround(el: HTMLElement): void {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    if (p instanceof HTMLDetailsElement) p.open = true
+    const level = LEVELS.find((lv) => p.id === `insp-${lv}`)
+    if (level) setLevel(level)
+    if (p.dataset.fold && p.hidden) setFolded(p.dataset.fold, false)
+    if (p.classList.contains('pop-body') && p.hidden) p.parentElement?.querySelector<HTMLElement>('.pop-button')?.click()
+  }
 }
 
 // Takes the user to a control: shows its dock, shelf, settings section or menu, then
@@ -48,16 +76,12 @@ function goTo(el: HTMLElement, panel: PanelId | null, section: string | null): v
     revealOnMobile('settings')
   } else if (panel) {
     const dock = dockOfPanel(panel)
-    if (dock) revealDock(dock)
+    if (dock) showDock(dock)
     if (dock === 'library') shelfRequest.set(panel)
     // Narrow screens: the tab that holds the panel itself (the shelves are in different ones).
     revealOnMobile(panel)
-    // The top bar's menus hold the sources and the output.
-    if (panel === 'sources' || panel === 'output') {
-      const pop = document.querySelector<HTMLElement>(panel === 'sources' ? '.bar-source .pop-button' : '.bar-end .pop .pop-button')
-      if (pop?.getAttribute('aria-expanded') === 'false') pop.click()
-    }
   }
+  openAround(el)
   // Twice: React shows the tab, then the layout settles.
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
@@ -83,7 +107,7 @@ function buildIndex(t: T): Result[] {
   const keys = settingsStore.get().live.keys
   const out: Result[] = []
   for (const id of ACTIONS) out.push({ name: actionLabel(id, t), where: t('search.action'), key: keys[id] ? keyLabel(keys[id], t) : undefined, run: () => runAction(id) })
-  for (const d of DOCKS) out.push({ name: t(`dock.${d}` as MessageKey), where: t('search.dock'), run: () => revealDock(d as DockId) })
+  for (const d of DOCKS) out.push({ name: t(`dock.${d}` as MessageKey), where: t('search.dock'), run: () => showDock(d as DockId) })
   for (const s of SECTIONS) out.push({ name: t(SECTION_TITLE[s]), where: t('bar.settings'), run: () => openSettings(s) })
 
   // Controls: in every panel on the page, shown or not, and in the settings window, closed
@@ -153,6 +177,7 @@ export function SearchDialog() {
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const input = useRef<HTMLInputElement>(null)
+  const box = useRef<HTMLDivElement>(null)
   const back = useRef<HTMLElement | null>(null)
   const listId = useId()
   // Built when it opens, so it finds what is on screen then.
@@ -190,14 +215,15 @@ export function SearchDialog() {
       if (results.length) setActive((a) => (a + (e.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length)
     } else if (e.key === 'Enter') {
       e.preventDefault()
+      setFocusByKeyboard(true)
       choose(results[active])
-    }
+    } else keepTabInside(e, box.current)
   }
 
   if (!open) return null
   const option = (i: number) => `${listId}-${i}`
   return (
-    <div className="search-dialog" role="dialog" aria-modal="true" aria-label={t('search.title')}>
+    <div ref={box} className="search-dialog" role="dialog" aria-modal="true" aria-label={t('search.title')}>
       <label className="search-field">
         <SearchIcon size={16} aria-hidden="true" />
         <input

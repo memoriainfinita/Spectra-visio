@@ -36,6 +36,17 @@ await page.keyboard.press('Enter')
 await page.waitForTimeout(300)
 log('añadir archivos: tab Audio', await selected('Audio'), '| focus', JSON.stringify(await focused()))
 
+// A control in a folded section of another level of the Inspector.
+await search('mostrar letra')
+await page.keyboard.press('Enter')
+await page.waitForTimeout(300)
+log('mostrar letra: level', await page.locator('#insp-tab-comp').getAttribute('aria-selected'), '| visible', await page.getByRole('checkbox', { name: 'Mostrar Letra sincronizada' }).isVisible(), '| focus', JSON.stringify(await focused()))
+
+// A label's name comes without the options or the value next to it.
+await search('bandas')
+log('bandas:', (await options.allInnerTexts()).map((x) => x.replace(/\s+/g, ' ')).join(' / '))
+await page.keyboard.press('Escape')
+
 // A control in the settings window, closed.
 await search('reducir destellos')
 log('reducir destellos:', (await options.allInnerTexts()).map((x) => x.replace(/\s+/g, ' ')).join(' / '))

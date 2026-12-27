@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { INSIDE } from '../../app/mobile'
 import { shelfRequest } from '../../app/ui'
 import type { DockId } from '../../engine/layout/layout'
 import type { MessageKey } from '../../i18n'
@@ -21,6 +22,7 @@ const CONTENT: Record<Exclude<DockId, 'library'>, PanelId[]> = {
 // The dock a panel shows in; null for those that are not in one (menus of the top bar,
 // settings).
 export function dockOfPanel(panel: PanelId): DockId | null {
+  panel = INSIDE[panel] ?? panel
   if (SHELVES.some((s) => s.id === panel)) return 'library'
   const found = (Object.entries(CONTENT) as [DockId, PanelId[]][]).find(([, list]) => list.includes(panel))
   return found ? found[0] : null

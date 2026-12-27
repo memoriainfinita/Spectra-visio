@@ -205,7 +205,7 @@ export function Output() {
               <button className="icon-btn small" title={t('record.download')} aria-label={t('record.download')} onClick={() => void downloadKept()}>
                 <Download size={15} />
               </button>
-              <button className="icon-btn small" title={t('record.delete')} aria-label={t('record.delete')} onClick={() => void deleteKept()}>
+              <button className="icon-btn small" title={t('record.delete')} aria-label={t('record.delete')} onClick={deleteKept}>
                 <Trash2 size={15} />
               </button>
             </div>

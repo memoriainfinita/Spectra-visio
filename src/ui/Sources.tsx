@@ -5,6 +5,7 @@ import { MAX_INPUT_GAIN, type InputKind } from '../engine/audio/inputs'
 import { AudiusBrowser } from './Audius'
 import { RadioBrowser } from './Radio'
 import { peekGraph } from '../engine/audio/graph'
+import { whileShown } from './hooks'
 import { useStore } from './useStore'
 import { useT } from './useT'
 
@@ -130,7 +131,6 @@ function LevelMeter() {
     if (!canvas || !ctx) return
     let data = new Float32Array(0)
     const peaks = [0, 0]
-    let raf = 0
     const level = (analyser: AnalyserNode) => {
       if (data.length !== analyser.fftSize) data = new Float32Array(analyser.fftSize)
       analyser.getFloatTimeDomainData(data)
@@ -154,10 +154,8 @@ function LevelMeter() {
         ctx.fillStyle = '#ff8bf1'
         ctx.fillRect(Math.min(width - 2, peaks[i] * width), y, 2, bar)
       })
-      raf = requestAnimationFrame(draw)
     }
-    raf = requestAnimationFrame(draw)
-    return () => cancelAnimationFrame(raf)
+    return whileShown(canvas, draw)
   }, [])
   return (
     <div className="meter">

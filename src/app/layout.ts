@@ -2,6 +2,9 @@ import { get, set } from 'idb-keyval'
 import { createStore } from '../core/store'
 import type { PanelId } from '../ui/dock/panels'
 import { revealOnMobile } from './mobile'
+import { notify } from './notices'
+import { settingsStore } from './settings'
+import { translate } from '../i18n'
 import {
   CUSTOM_MAX,
   activeLayout,
@@ -10,6 +13,7 @@ import {
   defaultWidths,
   deleteLayout as deleteFrom,
   isBuiltIn,
+  locate,
   moveDock as moveIn,
   normalizeLayouts,
   removeDock as removeFrom,
@@ -100,13 +104,15 @@ const DOCK_PANEL: Record<DockId, PanelId> = {
 }
 
 // Shows `dock`'s tab, wherever it is in the layout. Below 800 px it is the tab or the sheet
-// that holds it; not while the dock is in a window of its own.
-export function revealDock(dock: DockId): void {
+// that holds it; not while the dock is in a window of its own. False when the layout does
+// not have it.
+export function revealDock(dock: DockId): boolean {
   if (!docked) {
     revealOnMobile(DOCK_PANEL[dock])
-    return
+    return true
   }
-  if (dockUi.get().windows.includes(dock)) return
+  if (dockUi.get().windows.includes(dock)) return true
+  if (!locate(activeLayout(layoutsStore.get(), width), dock)) return false
   edit((l) => {
     for (const zone of ['left', 'right', 'strip'] as const) {
       const i = l.zones[zone].findIndex((s) => s.tabs.includes(dock))
@@ -114,6 +120,16 @@ export function revealDock(dock: DockId): void {
     }
     return l
   }, true)
+  return true
+}
+
+// The same for what the user asks to see: a dock the layout does not have is said, with a
+// button that puts it back unless the layout is locked.
+export function showDock(dock: DockId): void {
+  if (revealDock(dock)) return
+  const lang = settingsStore.get().lang
+  const text = translate(lang, 'dock.missing', { name: translate(lang, `dock.${dock}`) })
+  notify(text, undefined, layoutsStore.get().locked ? undefined : { label: translate(lang, 'dock.putBack'), run: () => addDock(dock) })
 }
 
 export function useLayout(id: string): void {

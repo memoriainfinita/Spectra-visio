@@ -6,6 +6,7 @@ import { NAMED_BANDS } from '../engine/analysis/bands'
 import { BEAT_SLOTS, KICK, SECTION } from '../engine/analysis/analyzer'
 import type { MessageKey } from '../i18n'
 import { BAND_CHOICES, LATENCY_OFFSET_MAX, LATENCY_OFFSET_MIN, type AnalysisSettings } from '../storage/settings'
+import { whileShown } from './hooks'
 import { useStore } from './useStore'
 import { useT } from './useT'
 
@@ -138,9 +139,7 @@ function Scope() {
     const seen = new Uint32Array(BEAT_SLOTS)
     const hitAt = new Float64Array(BEAT_SLOTS).fill(-Infinity)
     let first = true
-    let raf = 0
     const draw = (now: number) => {
-      raf = requestAnimationFrame(draw)
       const f = analysis.frame(now)
       const { width, height } = el
       ctx.clearRect(0, 0, width, height)
@@ -169,8 +168,7 @@ function Scope() {
       if (balance.current) balance.current.textContent = f.stereo.balance.toFixed(2)
       if (correlation.current) correlation.current.textContent = f.stereo.correlation.toFixed(2)
     }
-    raf = requestAnimationFrame(draw)
-    return () => cancelAnimationFrame(raf)
+    return whileShown(el, draw)
   }, [])
 
   return (

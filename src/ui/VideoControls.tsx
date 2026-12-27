@@ -36,7 +36,7 @@ export function VideoControls() {
         <button className="icon-btn small" aria-label={c.playing ? t('vctl.pause') : t('vctl.play')} title={c.playing ? t('vctl.pause') : t('vctl.play')} onClick={toggleVideo}>
           {c.playing ? <Pause size={15} /> : <Play size={15} />}
         </button>
-        <input className="seek" type="range" min={0} max={c.duration || 0} step={0.01} value={Math.min(c.time, c.duration)} aria-label={t('vctl.position')} onChange={(e) => seekVideo(Number(e.target.value))} />
+        <input className="seek" type="range" min={0} max={c.duration || 0} step={0.01} value={Math.min(c.time, c.duration)} aria-label={t('vctl.position')} aria-valuetext={t('player.seekValue', { at: formatTime(c.time), total: formatTime(c.duration) })} onChange={(e) => seekVideo(Number(e.target.value))} />
         <span className="mono muted small">
           {formatTime(c.time)} / {formatTime(c.duration)}
         </span>

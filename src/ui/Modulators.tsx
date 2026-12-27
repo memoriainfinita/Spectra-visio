@@ -11,6 +11,7 @@ import { describeTarget } from './Knob'
 import { controlName } from './Midi'
 import { modulatorName } from './modulatorName'
 import { SOURCE_KINDS, SourceFields } from './ParamList'
+import { whileShown } from './hooks'
 import { useStore } from './useStore'
 import { useT } from './useT'
 
@@ -32,18 +33,16 @@ export function Modulators() {
   const scene = useStore(sceneStore)
   const mapping = useStore(mappingStore)
   const [kind, setKind] = useState<SourceKind>('lfo')
+  const root = useRef<HTMLElement>(null)
   const meters = useRef(new Map<string, HTMLElement>())
   const mapper = modulators.find((m) => m.id === mapping)
 
   // Each modulator's output, drawn outside React.
   useEffect(() => {
-    let raf = 0
-    const tick = () => {
-      raf = requestAnimationFrame(tick)
+    if (!root.current) return
+    return whileShown(root.current, () => {
       for (const [id, el] of meters.current) el.style.transform = `scaleY(${renderer.modValues.get(id) ?? 0})`
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
+    })
   }, [])
 
   // Escape ends the mapping, wherever the focus is in the app.
@@ -66,7 +65,7 @@ export function Modulators() {
   const dests = modulators.flatMap((m) => m.dests.map((d, i) => ({ m, d, i })))
 
   return (
-    <section className="panel modulators">
+    <section ref={root} className="panel modulators">
       <header className="panel-head">
         <h2>{t('modulators.title')}</h2>
       </header>

@@ -137,6 +137,9 @@ body.idle { cursor: none; }
     o.bridge()?.key(combo)
   })
 
+  // A file dropped by mistake would open in place of the image.
+  for (const type of ['dragover', 'drop']) window.addEventListener(type, (e) => e.preventDefault())
+
   // A projector should not go to sleep while it shows the image.
   if (!o.transparent) keepAwake(() => connected === true, (fn) => window.setInterval(fn, 2000))
 

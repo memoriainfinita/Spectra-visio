@@ -35,7 +35,7 @@ export async function initOverlays(): Promise<void> {
   } catch {
     // IndexedDB unavailable or a broken image: start without a logo.
   }
-  player.state.subscribe(() => keepLyricsOf(new Set(player.state.get().tracks.map((t) => t.id))))
+  player.state.subscribe(() => keepLyricsOf(player.keptIds()))
   renderer.overlaySource = overlayData
 }
 

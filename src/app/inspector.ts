@@ -1,5 +1,5 @@
 import { createStore } from '../core/store'
-import { revealDock } from './layout'
+import { revealDock, showDock } from './layout'
 import { sceneStore, selectLayer } from './scene'
 
 // What the Inspector shows: the composition, the selected layer or one of its clips. The
@@ -52,7 +52,16 @@ export function setLevel(level: Level): void {
 // front, as in the laptop layout, where it shares a stack with Layers.
 export function inspectComposition(): void {
   setLevel('comp')
-  revealDock('inspector')
+  showInspector()
+}
+
+// Without the Inspector in the layout, only the first pick of the visit says so: who took it
+// out on purpose goes on choosing layers.
+let said = false
+function showInspector(): void {
+  if (revealDock('inspector') || said) return
+  said = true
+  showDock('inspector')
 }
 
 // Another layer shows the clip it plays. 'keep' is the Inspector's own picker.
@@ -60,7 +69,7 @@ export function inspectLayer(layer: number, level: 'layer' | 'keep' = 'layer'): 
   const changed = sceneStore.get().selected !== layer
   selectLayer(layer)
   inspectorStore.set((s) => ({ ...s, level: level === 'keep' ? s.level : level, column: changed ? null : s.column }))
-  if (level !== 'keep') revealDock('inspector')
+  if (level !== 'keep') showInspector()
 }
 
 // A clip is mostly clicked to launch it, often during a show: its tab is not brought forward,

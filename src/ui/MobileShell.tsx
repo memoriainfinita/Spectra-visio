@@ -46,7 +46,7 @@ export function MobileShell() {
 
   useEffect(() => {
     if (!sheet) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeSheet()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && closeSheet()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [sheet])

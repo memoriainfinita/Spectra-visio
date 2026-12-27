@@ -37,6 +37,14 @@ function prepassWorker(): Worker {
     if ('error' in e.data) job.reject(new Error(e.data.error))
     else job.resolve(e.data.result)
   }
+  // A worker that did not load or ran out of memory answers nothing: its jobs fail, and the
+  // next file gets a new one.
+  worker.onerror = () => {
+    worker?.terminate()
+    worker = null
+    for (const job of waiting.values()) job.reject(new Error('analysis worker'))
+    waiting.clear()
+  }
   return worker
 }
 

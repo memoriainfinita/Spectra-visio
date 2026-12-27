@@ -1,4 +1,4 @@
-import { fitGrid, loudness, peak, roughTempo, sections, spectrum, type Grid } from './features'
+import { fitGrid, peak, playedLoudness, roughTempo, sections, spectrum, type Grid } from './features'
 
 export interface PrepassRequest {
   id: number
@@ -22,7 +22,7 @@ const scope = self as unknown as { onmessage: ((e: MessageEvent<PrepassRequest>)
 scope.onmessage = (e) => {
   const { id, channels, rate } = e.data
   try {
-    const level = loudness(channels, rate)
+    const level = playedLoudness(channels, rate)
     const spec = spectrum(channels, rate)
     const tempo = roughTempo(spec)
     const grid = tempo ? fitGrid(spec, tempo) : null

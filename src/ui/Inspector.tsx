@@ -128,11 +128,11 @@ function Fold({ id, title, meta, folded: byDefault = false, children }: { id: st
       <h3 className="fold-head">
         <button aria-expanded={!folded} aria-controls={body} onClick={() => setFolded(id, !folded)}>
           {folded ? <ChevronRight size={15} /> : <ChevronDown size={15} />}
-          <span className="fold-title">{title}</span>
+          <span className="fold-title">{title}</span>{' '}
           {meta && <span className="fold-meta">{meta}</span>}
         </button>
       </h3>
-      <div id={body} className="fold-body" hidden={folded} data-reveal>
+      <div id={body} className="fold-body" data-fold={id} hidden={folded} data-reveal>
         {children}
       </div>
     </div>

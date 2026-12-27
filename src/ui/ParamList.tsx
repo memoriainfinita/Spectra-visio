@@ -27,6 +27,7 @@ import { sceneStore } from '../app/scene'
 import { knobMenu } from './KnobMenu'
 import { MidiLearn } from './Midi'
 import { modulatorName } from './modulatorName'
+import { whileShown } from './hooks'
 import { useStore } from './useStore'
 import { useT } from './useT'
 
@@ -70,6 +71,7 @@ export function reach(amounts: readonly number[]): [number, number] {
 export function ParamList({ defs, values, mods, scope, live, onParam, onAddMod, onUpdateMod, onRemoveMod, knobTarget }: ParamListProps) {
   const t = useT()
   const [open, setOpen] = useState<string | null>(null)
+  const root = useRef<HTMLUListElement>(null)
   const markers = useRef(new Map<string, HTMLElement>())
   const liveRef = useRef(live)
   liveRef.current = live
@@ -79,22 +81,19 @@ export function ParamList({ defs, values, mods, scope, live, onParam, onAddMod, 
 
   // Live position of each parameter after modulation, drawn outside React.
   useEffect(() => {
-    let raf = 0
-    const tick = () => {
-      raf = requestAnimationFrame(tick)
+    if (!root.current) return
+    return whileShown(root.current, () => {
       const map = liveRef.current()
       for (const [id, el] of markers.current) {
         const v = map?.get(id)
         el.style.visibility = v === undefined ? 'hidden' : 'visible'
         if (v !== undefined) el.style.left = `${v * 100}%`
       }
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
+    })
   }, [])
 
   return (
-    <ul className="params">
+    <ul ref={root} className="params">
       {defs.map((p) => {
         const list = mods[p.id] ?? []
         const value = values[p.id] ?? p.default

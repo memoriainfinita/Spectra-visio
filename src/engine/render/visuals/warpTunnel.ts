@@ -13,7 +13,8 @@ void main() {
   vec2 tile = vec2(a * uTiles, z + uDepth);
   vec2 cell = floor(tile);
   vec2 f = fract(tile);
-  float check = mod(cell.x + cell.y, 2.0);
+  // An odd count cannot alternate all the way round: it alternates in depth only.
+  float check = mod(mod(uTiles, 2.0) < 0.5 ? cell.x + cell.y : cell.y, 2.0);
   float band = spectrum(abs(fract(a) * 2.0 - 1.0));
   float border = 1.0 - smoothstep(0.0, 0.06, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
   float fog = smoothstep(0.0, 0.45, r);

@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { settingsUi } from '../../app/ui'
 import { SECTIONS, SECTION_TITLE, SettingsSection, type SectionId } from '../Settings'
+import { keepTabInside } from '../focus'
 import { useStore } from '../useStore'
 import { useT } from '../useT'
 
@@ -21,6 +22,7 @@ function savedSection(): SectionId {
 export function SettingsWindow({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT()
   const closeBtn = useRef<HTMLButtonElement>(null)
+  const box = useRef<HTMLDivElement>(null)
   const back = useRef<Element | null>(null)
   const refs = useRef<Partial<Record<SectionId, HTMLButtonElement | null>>>({})
   const [section, setSection] = useState<SectionId>(savedSection)
@@ -30,7 +32,7 @@ export function SettingsWindow({ open, onClose }: { open: boolean; onClose: () =
     back.current = document.activeElement
     closeBtn.current?.focus()
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape' && !e.defaultPrevented) onClose()
     }
     document.addEventListener('keydown', onKey)
     return () => {
@@ -75,7 +77,7 @@ export function SettingsWindow({ open, onClose }: { open: boolean; onClose: () =
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div className="modal-box settings-box" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div ref={box} className="modal-box settings-box" onKeyDown={(e) => keepTabInside(e, box.current)} role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <header className="modal-head">
           <h2 id="settings-title">{t('bar.settings')}</h2>
           <button ref={closeBtn} className="icon-btn small" title={t('bar.close')} aria-label={t('bar.close')} onClick={onClose}>

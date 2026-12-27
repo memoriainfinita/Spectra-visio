@@ -6,6 +6,7 @@ import { normalizeSavedScenes, type SavedScene } from '../engine/scene/savedScen
 import { notify } from './notices'
 import { sceneStore } from './scene'
 import { settingsStore } from './settings'
+import { offerUndo, putBack } from './undoable'
 
 const KEY = 'scenes'
 
@@ -43,7 +44,12 @@ export function loadSavedScene(id: string): void {
 }
 
 export function deleteScene(id: string): void {
-  scenesStore.set((list) => list.filter((x) => x.id !== id))
+  const list = scenesStore.get()
+  const i = list.findIndex((x) => x.id === id)
+  if (i < 0) return
+  const gone = list[i]
+  scenesStore.set((l) => l.filter((x) => x.id !== id))
+  offerUndo('scenes.deleted', { name: gone.name }, () => scenesStore.set((l) => putBack(l, gone, i)))
 }
 
 // Scenes of a backup are added to the ones here, skipping those already present.

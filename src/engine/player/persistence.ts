@@ -8,6 +8,8 @@ import type { Track } from './types'
 const KEY = 'session'
 const SAVE_DELAY_MS = 400
 const POSITION_EVERY_MS = 5000
+// Copies held for an undo, by track id: a page closed meanwhile leaves them to the next start.
+const HELD_KEY = 'spectra.heldFiles'
 
 type ReadPermission = { queryPermission?(d: { mode: 'read' }): Promise<PermissionState>; requestPermission?(d: { mode: 'read' }): Promise<PermissionState> }
 
@@ -27,6 +29,8 @@ export class Persistence {
   private readonly stored = new Set<string>()
   private readonly meta = new Map<string, { fileName: string; type: string }>()
   private known = new Set<string>()
+  // Tracks out of the list whose files are kept in case they come back.
+  private held = new Set<string>()
   private saveTimer: ReturnType<typeof setTimeout> | undefined
   private readonly player: Player
   private readonly keepFiles: () => boolean
@@ -39,6 +43,7 @@ export class Persistence {
   async start(): Promise<void> {
     await this.restore()
     this.known = new Set(this.player.state.get().tracks.map((t) => t.id))
+    this.dropLeftovers()
     this.player.state.subscribe(() => {
       this.syncFiles()
       this.scheduleSave()
@@ -49,6 +54,46 @@ export class Persistence {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') void this.save()
     })
+  }
+
+  // Keeps the copies and references of these tracks when they leave the list.
+  hold(ids: string[]): void {
+    for (const id of ids) this.held.add(id)
+    this.saveHeld()
+  }
+
+  // Ends that: the ones not in the list lose them.
+  letGo(ids: string[]): void {
+    const here = new Set(this.player.state.get().tracks.map((t) => t.id))
+    for (const id of ids) if (this.held.delete(id) && !here.has(id)) this.drop(id)
+    this.saveHeld()
+  }
+
+  private saveHeld(): void {
+    try {
+      const ids = [...this.held].filter((id) => this.stored.has(id))
+      if (ids.length) localStorage.setItem(HELD_KEY, JSON.stringify(ids))
+      else localStorage.removeItem(HELD_KEY)
+    } catch {
+      // Without it, a page closed during an undo leaves its copies behind.
+    }
+  }
+
+  private dropLeftovers(): void {
+    try {
+      const ids: unknown = JSON.parse(localStorage.getItem(HELD_KEY) ?? '[]')
+      if (Array.isArray(ids)) for (const id of ids) if (typeof id === 'string' && !this.known.has(id)) void deleteStoredFile(id)
+      localStorage.removeItem(HELD_KEY)
+    } catch {
+      // Nothing to clean.
+    }
+  }
+
+  private drop(id: string): void {
+    this.handles.delete(id)
+    this.pending.delete(id)
+    this.meta.delete(id)
+    if (this.stored.delete(id)) void deleteStoredFile(id)
   }
 
   // Tracks added through a picker that returned file handles (Chrome).
@@ -143,14 +188,11 @@ export class Persistence {
       void this.copy(t)
     }
     for (const id of this.known) {
-      if (ids.has(id)) continue
-      this.handles.delete(id)
-      this.pending.delete(id)
-      this.meta.delete(id)
-      if (this.stored.delete(id)) void deleteStoredFile(id)
+      if (!ids.has(id) && !this.held.has(id)) this.drop(id)
     }
     this.known = ids
-    if (this.state.get().pending !== this.pending.size) this.state.set((s) => ({ ...s, pending: this.pending.size }))
+    const pending = [...this.pending.keys()].filter((id) => ids.has(id)).length
+    if (this.state.get().pending !== pending) this.state.set((s) => ({ ...s, pending }))
   }
 
   private async copy(track: Track): Promise<void> {

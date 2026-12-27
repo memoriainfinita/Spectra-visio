@@ -138,12 +138,35 @@ export function drive(f: VisualFrame, p: Params): Drive {
   }
 }
 
+// Chrome rounds each fade to 8 bits: below some level it changes nothing, and the lower the
+// alpha the higher that level (9 of 255 for the longest trails at 60 Hz, 25 at 144 Hz). So a
+// few levels are taken off now and then: inverted, lightened and inverted back, which stops
+// at black.
+const FLOOR_LEVELS = 3
+const FLOOR_EVERY_S = 0.1
+const floorDue = new WeakMap<CanvasRenderingContext2D, number>()
+
+function takeFloor(ctx: CanvasRenderingContext2D, s: Surface, dt: number): void {
+  const due = (floorDue.get(ctx) ?? 0) + dt
+  floorDue.set(ctx, due % FLOOR_EVERY_S)
+  if (due < FLOOR_EVERY_S) return
+  const cover = (mode: GlobalCompositeOperation, level: number) => {
+    ctx.globalCompositeOperation = mode
+    ctx.fillStyle = `rgb(${level}, ${level}, ${level})`
+    ctx.fillRect(0, 0, s.width, s.height)
+  }
+  cover('difference', 255)
+  cover('lighter', FLOOR_LEVELS)
+  cover('difference', 255)
+  ctx.globalCompositeOperation = 'source-over'
+}
+
 // Trail fade given as the per-frame alpha at 60 fps, corrected for the real frame time.
-// Fades to black: low alphas leave 8-bit residue, which only stays invisible on black.
 export function fade(ctx: CanvasRenderingContext2D, s: Surface, alpha60: number, dt: number): void {
   const alpha = 1 - Math.pow(1 - alpha60, dt * 60)
   ctx.fillStyle = `rgba(0, 0, 0, ${alpha})`
   ctx.fillRect(0, 0, s.width, s.height)
+  takeFloor(ctx, s, dt)
 }
 
 export function clear(ctx: CanvasRenderingContext2D, s: Surface): void {
