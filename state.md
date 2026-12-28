@@ -81,7 +81,7 @@ Visualizador de audio en tiempo real para navegador, reconstruido desde cero en 
 ## TODO
 
 - [ ] Atender lo que salga del uso real: issues de GitHub y lo que mykl vea al usarla
-- [ ] Investigar el error de consola de la web publicada, «An unknown error occurred when fetching the script.», visto el 2026-12-28
+- [ ] Investigar el error de consola de la web publicada, «An unknown error occurred when fetching the script.», visto el 2026-12-28 antes de subir. Tras el despliegue de ese día no salió en Firefox ni en Chrome, con perfil limpio y una recarga; causa sin conocer
 
 ## Aparcado
 
