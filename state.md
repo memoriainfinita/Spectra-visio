@@ -13,7 +13,7 @@ Visualizador de audio en tiempo real para navegador, reconstruido desde cero en 
 
 ## Status
 
-**Retomar por:** la revisión de mykl de lo del 2026-12-28 (lista en «Ronda»), que está en local y sin subir. GitHub y Pages siguen en la versión anterior: sin presets de fábrica y con una sola escena de ejemplo. Subir, solo cuando mykl lo diga.
+**Retomar por:** la revisión de mykl de lo del 2026-12-28 (lista en «Ronda»), que hace en GitHub Pages. Subido el 2026-12-28 a petición suya.
 
 **Fase:** terminado por ahora (dicho por mykl el 2026-11-20: queda publicada y se espera a ver qué dicen los usuarios; antes, en progreso). El 2026-12-28 mykl encargó «hacer todo lo abierto» y aprobó diseñar e implementar los ocho puntos de `docs/diseno-abierto.md`; la fase no ha cambiado.
 
@@ -24,7 +24,7 @@ Visualizador de audio en tiempo real para navegador, reconstruido desde cero en 
   - Fuente visual a OBS, en imágenes
   - Control externo por obs-websocket, OSC y HTTP, con el puente de `tools/bridge/`
   - Identidad del ecosistema: colores, Roboto y el prisma
-- Rejilla de clips en pantalla táctil: las celdas se pisaban (72 px en columnas de 41) y un toque podía lanzar la vecina; corregido el 2026-12-28. La versión publicada lo tiene todavía
+- Rejilla de clips en pantalla táctil: las celdas se pisaban (72 px en columnas de 41) y un toque podía lanzar la vecina; corregido el 2026-12-28
 - Ronda, para mykl, de lo del 2026-12-28: aspecto de presets, escenas e interfaz con música real; un vídeo y una cámara en un OBS real; un show guardado y abierto en otro navegador; el puente con Spectra Cue OBS o una superficie OSC; móvil real
 - Repo público `memoriainfinita/Spectra-visio`; Pages en https://memoriainfinita.github.io/Spectra-visio/. Subido el 2026-11-17 a petición de mykl: `origin/main` y `main` coinciden (hasta la decisión de la escena de arranque); los arreglos de la auditoría, de los defectos de diseño y el estado ya están en GitHub y Pages los despliega por CI El 2026-11-17 se subió hasta `f80cf89` a petición de mykl, con la escena de ejemplo única; antes de ese push, GitHub estaba en `c8c38f0`.
 - Guía de uso en inglés: `docs/guide/` (índice «quiero… → página» y ocho páginas), con capturas en `docs/guide/img/` y la principal en `docs/Spectra-visio-demo.png`, hechas por `scripts/screenshots.mjs` (Playwright, Firefox, inglés, silenciado, pista sintética; `pnpm build`, `pnpm exec vite preview --port 4181` y `node scripts/screenshots.mjs`). Si cambia la interfaz, relanzarlo. Escrita a partir de `funciones.md` y de la interfaz; sin revisar por mykl
