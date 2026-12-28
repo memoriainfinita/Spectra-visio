@@ -41,8 +41,8 @@ export function DockBody({ id }: { id: DockId }) {
 }
 
 const SHELVES: { id: PanelId; title: MessageKey }[] = [
-  { id: 'browser', title: 'dock.visuals' },
   { id: 'presets', title: 'presets.title' },
+  { id: 'browser', title: 'dock.visuals' },
   { id: 'shaders', title: 'shaders.title' },
 ]
 const SHELF_KEY = 'spectra.library'
@@ -50,9 +50,9 @@ const SHELF_KEY = 'spectra.library'
 function savedShelf(): PanelId {
   try {
     const v = localStorage.getItem(SHELF_KEY)
-    return SHELVES.find((s) => s.id === v)?.id ?? 'browser'
+    return SHELVES.find((s) => s.id === v)?.id ?? 'presets'
   } catch {
-    return 'browser'
+    return 'presets'
   }
 }
 

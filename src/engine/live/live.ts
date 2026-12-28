@@ -16,6 +16,8 @@ export const ACTIONS = [
   'tap',
   'auto',
   ...COLUMN_ACTIONS,
+  'pagePrevious',
+  'pageNext',
   'crossA',
   'crossSwap',
   'crossB',
@@ -41,6 +43,8 @@ export const DEFAULT_KEYS: KeyMap = {
   tap: 't',
   auto: 'a',
   ...Object.fromEntries(COLUMN_ACTIONS.map((id, c) => [id, String(c + 1)])),
+  pagePrevious: ',',
+  pageNext: '.',
   crossA: 'z',
   crossSwap: 'x',
   crossB: 'c',
@@ -107,7 +111,7 @@ export interface LiveSettings {
 export const DEFAULT_LIVE: LiveSettings = { keys: DEFAULT_KEYS, known: [...ACTIONS], strobe: 'beat' }
 
 // Actions added after keys were first saved, which stored maps without `known` lack.
-const LATER_ACTIONS: readonly ActionId[] = ['record']
+const LATER_ACTIONS: readonly ActionId[] = ['record', 'pagePrevious', 'pageNext']
 
 // New actions take their default key unless something else already has it.
 export function withNewActions(keys: KeyMap, known: readonly ActionId[]): KeyMap {

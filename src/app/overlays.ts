@@ -10,7 +10,7 @@ import { sceneStore } from './scene'
 
 const LOGO_KEY = 'overlayLogo'
 
-export const logoStore = createStore<{ image: HTMLImageElement | null; name: string }>({ image: null, name: '' })
+export const logoStore = createStore<{ image: HTMLImageElement | null; name: string; blob: Blob | null }>({ image: null, name: '', blob: null })
 
 async function loadImage(blob: Blob): Promise<HTMLImageElement> {
   const img = new Image()
@@ -30,7 +30,7 @@ export async function initOverlays(): Promise<void> {
     const logo: unknown = await get(LOGO_KEY)
     if (logo && typeof logo === 'object' && (logo as { blob?: unknown }).blob instanceof Blob) {
       const { blob, name } = logo as { blob: Blob; name?: string }
-      logoStore.set({ image: await loadImage(blob), name: typeof name === 'string' ? name : '' })
+      logoStore.set({ image: await loadImage(blob), name: typeof name === 'string' ? name : '', blob })
     }
   } catch {
     // IndexedDB unavailable or a broken image: start without a logo.
@@ -63,7 +63,7 @@ export async function setLogo(file: File): Promise<boolean> {
   }
   const old = logoStore.get().image
   if (old) URL.revokeObjectURL(old.src)
-  logoStore.set({ image, name: file.name })
+  logoStore.set({ image, name: file.name, blob: file })
   set(LOGO_KEY, { blob: file, name: file.name }).catch(() => {})
   return true
 }
@@ -71,7 +71,7 @@ export async function setLogo(file: File): Promise<boolean> {
 export function removeLogo(): void {
   const old = logoStore.get().image
   if (old) URL.revokeObjectURL(old.src)
-  logoStore.set({ image: null, name: '' })
+  logoStore.set({ image: null, name: '', blob: null })
   del(LOGO_KEY).catch(() => {})
 }
 

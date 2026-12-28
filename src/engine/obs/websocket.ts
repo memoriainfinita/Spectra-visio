@@ -11,8 +11,13 @@ const enum Op {
   Identify = 1,
   Identified = 2,
   Request = 6,
+  Reidentify = 3,
+  Event = 5,
   RequestResponse = 7,
 }
+
+// obs-websocket's General events, custom ones among them.
+const GENERAL_EVENTS = 1
 
 async function sha256Base64(text: string): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
@@ -32,6 +37,8 @@ export interface ObsSocketEvents {
   onClose(error: ObsSocketError | null): void
   // A request failed: obs-browser missing or too old.
   onRequestError(message: string): void
+  // The data of a custom event another client sent (BroadcastCustomEvent).
+  onCustomEvent?(data: unknown): void
 }
 
 export class ObsSocket {
@@ -41,7 +48,7 @@ export class ObsSocket {
   private nextId = 0
   private error: ObsSocketError | null = null
 
-  constructor(url: string, password: string, private readonly events: ObsSocketEvents) {
+  constructor(url: string, password: string, private readonly events: ObsSocketEvents, private listening = false) {
     this.ws = new WebSocket(url, 'obswebsocket.json')
     this.ws.onmessage = (e) => void this.receive(String(e.data), password)
     this.ws.onclose = (e) => {
@@ -63,6 +70,13 @@ export class ObsSocket {
   close(): void {
     this.closing = true
     this.ws.close()
+  }
+
+  // Takes the custom events of other clients, or stops.
+  listen(on: boolean): void {
+    if (on === this.listening) return
+    this.listening = on
+    if (this.ready) this.send(Op.Reidentify, { eventSubscriptions: on ? GENERAL_EVENTS : 0 })
   }
 
   // Dispatched in every browser source as a CustomEvent named `name`, with `data` as detail.
@@ -93,12 +107,16 @@ export class ObsSocket {
         this.ws.close()
         return
       }
-      const d: Record<string, unknown> = { rpcVersion: RPC_VERSION, eventSubscriptions: 0 }
+      const d: Record<string, unknown> = { rpcVersion: RPC_VERSION, eventSubscriptions: this.listening ? GENERAL_EVENTS : 0 }
       if (auth) d.authentication = await authString(password, auth.salt, auth.challenge)
       this.send(Op.Identify, d)
     } else if (msg.op === Op.Identified) {
+      // Also the answer to a change of subscriptions.
+      if (this.identified) return
       this.identified = true
       this.events.onOpen()
+    } else if (msg.op === Op.Event) {
+      if (msg.d.eventType === 'CustomEvent') this.events.onCustomEvent?.(msg.d.eventData)
     } else if (msg.op === Op.RequestResponse) {
       const status = msg.d.requestStatus as { result: boolean; comment?: string } | undefined
       if (status && !status.result) this.events.onRequestError(status.comment ?? 'request failed')

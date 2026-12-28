@@ -2,7 +2,7 @@ import { CURVES, SMOOTHING_MAX, normalizeSource, type Modulation } from '../modu
 import { MAX_EFFECTS, getEffect } from '../effects/registry'
 import { normalizeModulators, type SharedModulator } from '../modulation/shared'
 import { emptyPanel, normalizePanel, type PanelControl } from './panel'
-import { CLIP_COLUMNS, MAX_LAYERS } from './limits'
+import { CLIP_COLUMNS, MAX_LAYERS, MAX_PAGES } from './limits'
 import { LEVEL_KNOBS, PANEL_KNOBS, emptyKnobs, normalizeKnobs, normalizeVariations, type Knob, type Variation } from './knobs'
 import { defaultOverlays, normalizeOverlays, type OverlaySettings } from '../overlay/settings'
 import { clampParam, defaultParams, getVisual, paramsOf } from '../render/registry'
@@ -20,7 +20,7 @@ export type BlendMode = (typeof BLEND_MODES)[number]
 // a new version. Older scenes load as two layers, A and B, with the old blend on B.
 export const SCENE_VERSION = 5
 
-export { CLIP_COLUMNS, MAX_LAYERS } from './limits'
+export { CLIP_COLUMNS, MAX_LAYERS, MAX_PAGES } from './limits'
 export const SIDES = ['a', 'b'] as const
 export type Side = (typeof SIDES)[number]
 export const DEFAULT_VISUAL = 'kaleido'
@@ -72,7 +72,7 @@ export interface LayerState {
   side: Side | null
   // Applied to this layer before it is blended.
   effects: EffectState[]
-  // CLIP_COLUMNS cells; null is empty.
+  // CLIP_COLUMNS cells for each page, the same on every layer; null is empty.
   clips: (Clip | null)[]
   // Column of the clip last launched on this layer; null after a change by hand.
   active: number | null
@@ -99,7 +99,7 @@ export interface SceneState {
   knobs: Knob[]
   compKnobs: Knob[]
   variations: Variation[]
-  // CLIP_COLUMNS names; '' shows the number alone.
+  // CLIP_COLUMNS names for each page; '' shows the number alone.
   columns: string[]
   // Shared modulators, each mapped onto any number of parameters.
   modulators: SharedModulator[]
@@ -113,13 +113,36 @@ export const CLIP_NAME_MAX = 40
 // Spaces collapsed and trimmed, cut to CLIP_NAME_MAX.
 export const cleanClipName = (name: string) => name.replace(/\s+/g, ' ').trim().slice(0, CLIP_NAME_MAX)
 export const emptyColumns = () => new Array<string>(CLIP_COLUMNS).fill('')
+export const pageCount = (s: Pick<SceneState, 'columns'>) => Math.max(1, Math.ceil(s.columns.length / CLIP_COLUMNS))
+
+// An empty page after the last one.
+export function withPage(s: SceneState): SceneState {
+  if (pageCount(s) >= MAX_PAGES) return s
+  const cells = new Array<null>(CLIP_COLUMNS).fill(null)
+  return { ...s, columns: [...s.columns, ...emptyColumns()], layers: s.layers.map((l) => ({ ...l, clips: [...l.clips, ...cells] })) }
+}
+
+// Page `page` (from 0) taken out, with its clips and names; the later ones move up. The last
+// one left stays.
+export function withoutPage(s: SceneState, page: number): SceneState {
+  if (pageCount(s) <= 1 || page < 0 || page >= pageCount(s)) return s
+  const from = page * CLIP_COLUMNS
+  const to = from + CLIP_COLUMNS
+  const cut = <T>(list: T[]) => [...list.slice(0, from), ...list.slice(to)]
+  const layers = s.layers.map((l) => ({
+    ...l,
+    clips: cut(l.clips),
+    active: l.active === null || l.active < from ? l.active : l.active < to ? null : l.active - CLIP_COLUMNS,
+  }))
+  return { ...s, columns: cut(s.columns), layers }
+}
 
 let seq = 0
 // Unique enough across visits: time plus a counter.
 export const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${++seq}`
 
-export function newLayer(id: string, visual = DEFAULT_VISUAL, side: Side | null = null): LayerState {
-  return { id, visual, perVisual: {}, opacity: 1, blend: 'normal', bypass: false, solo: false, side, effects: [], clips: new Array(CLIP_COLUMNS).fill(null), active: null, knobs: emptyKnobs(LEVEL_KNOBS) }
+export function newLayer(id: string, visual = DEFAULT_VISUAL, side: Side | null = null, columns = CLIP_COLUMNS): LayerState {
+  return { id, visual, perVisual: {}, opacity: 1, blend: 'normal', bypass: false, solo: false, side, effects: [], clips: new Array(columns).fill(null), active: null, knobs: emptyKnobs(LEVEL_KNOBS) }
 }
 
 export function defaultScene(): SceneState {
@@ -139,6 +162,13 @@ export function defaultScene(): SceneState {
     modulators: [],
     panel: emptyPanel(),
   }
+}
+
+// The scene the app starts with, as it comes. The selected layer does not count: picking one
+// changes nothing that is drawn.
+export function isStartScene(scene: SceneState): boolean {
+  const plain = (s: SceneState) => JSON.stringify({ ...s, selected: 0 })
+  return scene.layers.length === 2 && plain(normalizeScene(scene)) === plain(normalizeScene(defaultScene()))
 }
 
 // How much of the layer is drawn, 0 to 1: opacity, bypass, solo and the crossfader.
@@ -267,7 +297,7 @@ function normalizeLayer(raw: unknown, fallback: LayerState): LayerState {
     }
   }
   const rawClips = Array.isArray(raw.clips) ? raw.clips : []
-  const clips = Array.from({ length: CLIP_COLUMNS }, (_, c) => normalizeClip(rawClips[c]))
+  const clips = Array.from({ length: fallback.clips.length }, (_, c) => normalizeClip(rawClips[c]))
   const active = typeof raw.active === 'number' && Number.isInteger(raw.active) && clips[raw.active] ? raw.active : null
   return {
     id: fallback.id,
@@ -306,9 +336,13 @@ export function normalizeScene(raw: unknown): SceneState {
   if (!isObj(raw)) return d
   let layers: LayerState[]
   let list: unknown[] = []
+  let columns = CLIP_COLUMNS
   // Version 4 is version 5 without knobs.
   if (raw.version === SCENE_VERSION || raw.version === 4) {
     list = Array.isArray(raw.layers) ? raw.layers.slice(0, MAX_LAYERS) : []
+    // As many whole pages as the longest row takes.
+    const longest = Math.max(1, ...[raw.columns, ...list.map((r) => (isObj(r) ? r.clips : null))].map((v) => (Array.isArray(v) ? v.length : 0)))
+    columns = Math.min(MAX_PAGES, Math.ceil(longest / CLIP_COLUMNS)) * CLIP_COLUMNS
     const ids = new Set<string>()
     layers = []
     list.forEach((r, i) => {
@@ -316,9 +350,12 @@ export function normalizeScene(raw: unknown): SceneState {
       let id = isObj(r) && typeof r.id === 'string' && r.id && !ids.has(r.id) ? r.id : `l${i + 1}`
       while (ids.has(id)) id += 'x'
       ids.add(id)
-      layers.push(normalizeLayer(r, { ...newLayer(id), side: null }))
+      layers.push(normalizeLayer(r, newLayer(id, DEFAULT_VISUAL, null, columns)))
     })
-    if (!layers.length) layers = d.layers
+    if (!layers.length) {
+      layers = d.layers
+      columns = CLIP_COLUMNS
+    }
   } else {
     layers = legacyLayers(raw)
   }
@@ -341,7 +378,7 @@ export function normalizeScene(raw: unknown): SceneState {
     knobs: normalizeKnobs(raw.knobs, PANEL_KNOBS, ids),
     compKnobs: normalizeKnobs(raw.compKnobs, LEVEL_KNOBS, ids),
     variations: normalizeVariations(raw.variations),
-    columns: Array.from({ length: CLIP_COLUMNS }, (_, c) => {
+    columns: Array.from({ length: columns }, (_, c) => {
       const v = Array.isArray(raw.columns) ? raw.columns[c] : undefined
       return typeof v === 'string' ? cleanClipName(v) : ''
     }),

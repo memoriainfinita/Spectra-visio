@@ -50,13 +50,15 @@ interface Slot {
   op: number
   stream: MediaStream | null
   objectUrl: string | null
+  // The file it was opened from, to put in a show.
+  file: File | null
   stopHls: (() => void) | null
 }
 
 const slots = new Map<string, Slot>()
 const slotOf = (layer: string): Slot => {
   let s = slots.get(layer)
-  if (!s) slots.set(layer, (s = { op: 0, stream: null, objectUrl: null, stopHls: null }))
+  if (!s) slots.set(layer, (s = { op: 0, stream: null, objectUrl: null, file: null, stopHls: null }))
   return s
 }
 
@@ -111,6 +113,7 @@ function release(layer: string): void {
     s.stream = null
     if (s.objectUrl) URL.revokeObjectURL(s.objectUrl)
     s.objectUrl = null
+    s.file = null
     s.stopHls?.()
     s.stopHls = null
   }
@@ -228,13 +231,18 @@ export async function startCamera(deviceId?: string, layer = selectedLayer()): P
   }
 }
 
-export async function openVisualFile(file: File, layer = selectedLayer()): Promise<void> {
+// The file a layer's video or image was opened from; null for what came another way.
+export const sourceFile = (layer: string): File | null => slots.get(layer)?.file ?? null
+
+// `show`: put the source on the layer as its content. A show that opens has that decided.
+export async function openVisualFile(file: File, layer = selectedLayer(), show = true): Promise<void> {
   if (!layer) return
   const slot = slotOf(layer)
   const mine = ++slot.op
   release(layer)
   const isVideo = file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v|ogv|mkv)$/i.test(file.name)
   slot.objectUrl = URL.createObjectURL(file)
+  slot.file = file
   try {
     if (isVideo) {
       const v = videoElement()
@@ -244,7 +252,7 @@ export async function openVisualFile(file: File, layer = selectedLayer()): Promi
       setVisualSource(layer, { element: v, width: v.videoWidth, height: v.videoHeight, live: true })
       setElement(layer, v)
       setState(layer, { kind: 'video', name: file.name, url: '', page: '', width: v.videoWidth, height: v.videoHeight, error: null, sound: false, volume: 1 })
-      surface(layer)
+      if (show) surface(layer)
     } else {
       const img = new Image()
       img.src = slot.objectUrl
@@ -253,7 +261,7 @@ export async function openVisualFile(file: File, layer = selectedLayer()): Promi
       setVisualSource(layer, { element: img, width: img.naturalWidth, height: img.naturalHeight, live: false })
       setElement(layer, img)
       setState(layer, { kind: 'image', name: file.name, url: '', page: '', width: img.naturalWidth, height: img.naturalHeight, error: null, sound: false, volume: 1 })
-      surface(layer)
+      if (show) surface(layer)
     }
   } catch {
     if (mine !== slot.op) return
@@ -265,7 +273,7 @@ export async function openVisualFile(file: File, layer = selectedLayer()): Promi
 // A channel that has not started by then is given up.
 const TV_START_TIMEOUT_MS = 20000
 
-export async function startTv(url: string, name: string, layer = selectedLayer()): Promise<void> {
+export async function startTv(url: string, name: string, layer = selectedLayer(), show = true): Promise<void> {
   if (!layer) return
   const slot = slotOf(layer)
   const mine = ++slot.op
@@ -286,7 +294,7 @@ export async function startTv(url: string, name: string, layer = selectedLayer()
     setVisualSource(layer, { element: v, width: v.videoWidth, height: v.videoHeight, live: true })
     setElement(layer, v)
     setState(layer, { kind: 'tv', name, url, page: '', width: v.videoWidth, height: v.videoHeight, error: null, sound: false, volume: 1 })
-    surface(layer)
+    if (show) surface(layer)
     // A channel that stops for good leaves the input instead of freezing on its last frame.
     v.addEventListener('error', () => {
       if (mine === slot.op) {
@@ -305,7 +313,7 @@ export async function startTv(url: string, name: string, layer = selectedLayer()
 }
 
 // A video (looped, silent) or image found online, read with CORS so WebGL may use it.
-export async function openVisualUrl(url: string, type: 'video' | 'image', name: string, page: string, layer = selectedLayer()): Promise<void> {
+export async function openVisualUrl(url: string, type: 'video' | 'image', name: string, page: string, layer = selectedLayer(), show = true): Promise<void> {
   if (!layer) return
   const slot = slotOf(layer)
   const mine = ++slot.op
@@ -321,7 +329,7 @@ export async function openVisualUrl(url: string, type: 'video' | 'image', name: 
       setVisualSource(layer, { element: v, width: v.videoWidth, height: v.videoHeight, live: true })
       setElement(layer, v)
       setState(layer, { kind: 'video', name, url, page, width: v.videoWidth, height: v.videoHeight, error: null, sound: false, volume: 1 })
-      surface(layer)
+      if (show) surface(layer)
     } else {
       const img = new Image()
       img.crossOrigin = 'anonymous'
@@ -331,7 +339,7 @@ export async function openVisualUrl(url: string, type: 'video' | 'image', name: 
       setVisualSource(layer, { element: img, width: img.naturalWidth, height: img.naturalHeight, live: false })
       setElement(layer, img)
       setState(layer, { kind: 'image', name, url, page, width: img.naturalWidth, height: img.naturalHeight, error: null, sound: false, volume: 1 })
-      surface(layer)
+      if (show) surface(layer)
     }
   } catch {
     if (mine !== slot.op) return

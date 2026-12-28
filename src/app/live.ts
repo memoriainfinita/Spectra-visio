@@ -7,7 +7,7 @@ import { analysis, player, renderer } from './engine'
 import { toggleRecording } from './record'
 import { transport } from './transport'
 import { launchVariationAt } from './knobs'
-import { launchColumn, sceneStore, tickLaunches } from './scene'
+import { columnOnPage, launchColumn, sceneStore, tickLaunches, turnPage } from './scene'
 import { settingsStore } from './settings'
 
 // Live switches and the actions keys and MIDI controls trigger. The switches are not kept
@@ -49,7 +49,8 @@ function crossTo(x: number): void {
 
 export function runAction(id: ActionId): void {
   if (id.startsWith('column')) {
-    launchColumn(Number(id.slice(6)) - 1)
+    // The number keys and the MIDI columns act on the page shown.
+    launchColumn(columnOnPage(Number(id.slice(6)) - 1))
     return
   }
   if (id.startsWith('variation')) {
@@ -71,6 +72,10 @@ export function runAction(id: ActionId): void {
       return analysis.tap()
     case 'auto':
       return toggleAuto()
+    case 'pagePrevious':
+      return turnPage(-1)
+    case 'pageNext':
+      return turnPage(1)
     case 'crossA':
       return crossTo(0)
     case 'crossB':

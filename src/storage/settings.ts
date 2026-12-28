@@ -1,5 +1,6 @@
 import { get, set } from 'idb-keyval'
 import { DEFAULT_AUTO, normalizeAuto, type AutoSettings } from '../engine/auto/auto'
+import { DEFAULT_CONTROL, normalizeControl, type ControlSettings } from '../engine/control/settings'
 import { DEFAULT_LIVE, normalizeLive, type LiveSettings } from '../engine/live/live'
 import { DEFAULT_MIDI, normalizeMidi, type MidiSettings } from '../engine/midi/midi'
 import { DEFAULT_OBS, normalizeObs, type ObsSettings } from '../engine/obs/settings'
@@ -43,6 +44,8 @@ export interface Settings {
   format: OutputFormat
   record: RecordSettings
   obs: ObsSettings
+  // Orders from other programs.
+  control: ControlSettings
   performance: PerformanceSettings
   // Photosensitive safety on the output: no strobe, slow brightness rises.
   reduceFlashes: boolean
@@ -66,6 +69,7 @@ export function defaultSettings(lang: Lang, reduceFlashes = false): Settings {
     format: DEFAULT_FORMAT,
     record: DEFAULT_RECORD,
     obs: DEFAULT_OBS,
+    control: DEFAULT_CONTROL,
     performance: DEFAULT_PERFORMANCE,
     reduceFlashes,
     flashNotice: false,
@@ -116,6 +120,7 @@ export function normalizeSettings(raw: unknown, defaults: Settings): Settings {
     format: r.format === undefined ? defaults.format : normalizeFormat(r.format),
     record: r.record === undefined ? defaults.record : normalizeRecord(r.record),
     obs: r.obs === undefined ? defaults.obs : normalizeObs(r.obs),
+    control: r.control === undefined ? defaults.control : normalizeControl(r.control),
     performance: r.performance === undefined ? defaults.performance : normalizePerformance(r.performance),
     reduceFlashes: bool(r.reduceFlashes, defaults.reduceFlashes),
     flashNotice: bool(r.flashNotice, defaults.flashNotice),

@@ -37,9 +37,10 @@ describe('keys', () => {
   })
 
   test('an action added later gets its default key when it is free', () => {
-    // Saved before 'record' existed: it gets R, the rest stay as they were.
-    expect(normalizeLive({ keys: { tap: 'q' } }).keys).toEqual({ tap: 'q', record: 'r' })
-    expect(normalizeLive({ keys: { tap: 'r' } }).keys).toEqual({ tap: 'r' })
+    // Saved before 'record' and the clip pages existed: they get theirs, the rest stay as they were.
+    const pages = { pagePrevious: ',', pageNext: '.' }
+    expect(normalizeLive({ keys: { tap: 'q' } }).keys).toEqual({ tap: 'q', record: 'r', ...pages })
+    expect(normalizeLive({ keys: { tap: 'r' } }).keys).toEqual({ tap: 'r', ...pages })
     // Saved knowing it, and left without a key.
     expect(normalizeLive({ keys: { tap: 'q' }, known: ACTIONS }).keys).toEqual({ tap: 'q' })
   })

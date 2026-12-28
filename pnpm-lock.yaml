@@ -8,12 +8,18 @@ importers:
 
   .:
     dependencies:
+      '@fontsource-variable/roboto':
+        specifier: 6.0.1
+        version: 6.0.1
       butterchurn:
         specifier: 2.6.7
         version: 2.6.7
       butterchurn-presets:
         specifier: 2.4.7
         version: 2.4.7
+      fflate:
+        specifier: 0.8.4
+        version: 0.8.4
       hls.js:
         specifier: 1.7.3
         version: 1.7.3
@@ -572,6 +578,9 @@ packages:
 
   '@borewit/text-codec@0.2.2':
     resolution: {integrity: sha512-DDaRehssg1aNrH4+2hnj1B7vnUGEjU6OIlyRdkMd0aUdIUvKXrJfXsy8LVtXAy7DRvYVluWbMspsRhz2lcW0mQ==}
+
+  '@fontsource-variable/roboto@6.0.1':
+    resolution: {integrity: sha512-WGlSZKgDzoDUWBGtNLfuSSK3o9/cnVaMZpemDB54dbIzfTWCsD2br4nfwMK5SsiQBgwb8JolusfxA/GWCN+iIw==}
 
   '@isaacs/cliui@9.0.0':
     resolution: {integrity: sha512-AokJm4tuBHillT+FpMtxQ60n8ObyXBatq7jD2/JA9dxbDDokKQm8KMht5ibGzLVU9IJDIKK4TPKgMHEYMn3lMg==}
@@ -1339,6 +1348,9 @@ packages:
     peerDependenciesMeta:
       picomatch:
         optional: true
+
+  fflate@0.8.4:
+    resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
 
   file-type@22.1.1:
     resolution: {integrity: sha512-sEB0oStmeLGtpmSAD88RDNuLsvhv4iC3u0lE25CUvfCULvj49xoQ3l3K525Vn+ZzsZ6DOLajQCV6RmhwwhqiJg==}
@@ -2931,6 +2943,8 @@ snapshots:
 
   '@borewit/text-codec@0.2.2': {}
 
+  '@fontsource-variable/roboto@6.0.1': {}
+
   '@isaacs/cliui@9.0.0': {}
 
   '@jridgewell/gen-mapping@0.3.13':
@@ -3552,6 +3566,8 @@ snapshots:
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
       picomatch: 4.0.7
+
+  fflate@0.8.4: {}
 
   file-type@22.1.1:
     dependencies:

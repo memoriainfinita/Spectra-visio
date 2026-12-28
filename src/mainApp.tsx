@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { wipeIfAsked } from './app/backup'
+import { initControl } from './app/control'
 import { initEngine } from './app/engine'
 import { initLayouts } from './app/layout'
 import { initLibrary } from './app/library'
@@ -26,6 +27,7 @@ import { initShaders } from './app/shaders'
 import { initTrackAnalysis } from './app/trackAnalysis'
 import { initUpdate } from './app/update'
 import { initVideoControl } from './app/videoControl'
+import '@fontsource-variable/roboto/wght.css'
 import './styles/tokens.css'
 import './styles/app.css'
 
@@ -55,6 +57,7 @@ await initRadio()
 await initTv()
 initTransport()
 initVideoControl()
+initControl()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

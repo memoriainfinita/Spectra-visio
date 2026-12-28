@@ -100,5 +100,15 @@ const tipBox = await hint.locator('[role=tooltip]').boundingBox()
 log('help tap:', await hint.locator('[role=tooltip]').isVisible(), '| fits the screen:', !!tipBox && tipBox.x >= 0 && tipBox.x + tipBox.width <= 390)
 await tapHint()
 log('help tap again:', await hint.locator('[role=tooltip]').isVisible())
+// Clip cells sit side by side: over one another, a tap would launch the next one.
+await page.locator('.mobile-nav').getByRole('button', { name: 'Directo' }).click()
+await page.locator('.clip').first().waitFor({ state: 'visible' })
+const clipWidth = (await page.locator('.clip').first().boundingBox()).width
+const overlaps = await page.evaluate(() => [...document.querySelectorAll('.clip-grid tr')].reduce((n, row) => {
+  const cells = [...row.querySelectorAll('.clip, .clip-col, .clip-layer')].map((e) => e.getBoundingClientRect())
+  return n + cells.filter((r, i) => i && r.left < cells[i - 1].right - 0.5).length
+}, 0))
+log(overlaps === 0 && clipWidth >= 44 ? 'PASS' : 'FAIL', 'clip cells do not overlap:', overlaps, '| width', clipWidth)
+
 log('errors:', errors.filter((e) => !e.includes('WebGL context was lost')).join('\n  ') || 'none')
 await browser.close()

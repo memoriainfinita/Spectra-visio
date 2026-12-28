@@ -2,7 +2,7 @@
 // Starts `vite preview` on 4173 if nothing answers there, and stops it at the end.
 // Usage: node tests/e2e/run.mjs [check ...] [--firefox | --chrome] [--serial] [--jobs N]
 // While iterating, name only the checks the change touches and add --chrome: a minute or two.
-// The whole set is for before publishing: about 40 min. --jobs N runs the checks that do not
+// The whole set is for before publishing: a little over an hour. --jobs N runs the checks that do not
 // measure time N at once, but on a 4-core PC it saved nothing (the renderers slow each other
 // down: 43 min on the clock for 72 of runs) and made four checks fail that pass alone.
 // The checks print what they measured; this runner flags crashes and reported errors.
@@ -20,12 +20,12 @@ const START = Date.now()
 // one at a time, after the rest.
 const SERIAL = [
   'visuals', 'transitions', 'milkdrop', 'milkdrop-isolation', 'video-control', 'tv', 'seek', 'levelling', 'radio', 'auto', 'live', 'midi',
-  'output-window', 'record', 'obs', 'safety', 'safety-output', 'keyboard', 'pwa',
+  'output-window', 'record', 'obs', 'obs-source', 'control', 'safety', 'safety-output', 'keyboard', 'pwa',
 ]
 // The rest only check what the interface does, and run side by side.
 const PARALLEL = [
-  'effects', 'presets', 'browser', 'shaders', 'visual-input', 'layer-input', 'layer-content', 'input-surface', 'scenes', 'demos', 'shader-examples',
-  'media', 'audius', 'lookup', 'overlays', 'layers', 'touch', 'docks', 'inspector', 'knobs', 'clips', 'modulators', 'undo', 'mypanel', 'drag', 'search', 'settings',
+  'effects', 'presets', 'factory-presets', 'browser', 'shaders', 'visual-input', 'layer-input', 'layer-content', 'input-surface', 'scenes', 'demos', 'examples', 'show', 'shader-examples',
+  'media', 'audius', 'lookup', 'overlays', 'layers', 'touch', 'docks', 'inspector', 'knobs', 'clips', 'pages', 'modulators', 'undo', 'mypanel', 'drag', 'search', 'settings',
 ]
 const ALL = [...PARALLEL, ...SERIAL]
 

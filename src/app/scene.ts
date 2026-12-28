@@ -5,6 +5,9 @@ import { MAX_EFFECTS, getEffect } from '../engine/effects/registry'
 import { clampParam, defaultParams, getVisual, paramsOf } from '../engine/render/registry'
 import {
   CLIP_COLUMNS,
+  pageCount,
+  withPage,
+  withoutPage,
   DEFAULT_VISUAL,
   INPUT_VISUAL,
   MAX_LAYERS,
@@ -194,7 +197,7 @@ export function selectLayer(layer: number): void {
 export function addLayer(): void {
   sceneStore.set((s) => {
     if (s.layers.length >= MAX_LAYERS) return s
-    const layer: LayerState = { ...newLayer(newId('l')), blend: 'add' }
+    const layer: LayerState = { ...newLayer(newId('l'), DEFAULT_VISUAL, null, s.columns.length), blend: 'add' }
     return { ...s, layers: [...s.layers, layer], selected: s.layers.length }
   })
 }
@@ -254,6 +257,36 @@ const queue = new LaunchQueue()
 export const queuedStore = createStore<ReadonlyMap<string, number>>(new Map())
 const publishQueue = () => queuedStore.set(new Map(queue.pending()))
 
+// The page of the grid that is shown, from 0. Not part of the scene: turning pages launches
+// nothing, stops nothing and is not a step to undo.
+export const pageStore = createStore(0)
+
+// An undo or another scene can leave fewer pages than the one shown.
+export const pageShown = (page: number, s: Pick<SceneState, 'columns'>) => Math.min(page, pageCount(s) - 1)
+export const showPage = (page: number) => pageStore.set(Math.max(0, pageShown(page, sceneStore.get())))
+export const turnPage = (by: -1 | 1) => showPage(pageShown(pageStore.get(), sceneStore.get()) + by)
+// The column of the whole grid that column `c` of the page shown is.
+export const columnOnPage = (c: number) => pageShown(pageStore.get(), sceneStore.get()) * CLIP_COLUMNS + c
+
+export function addPage(): void {
+  sceneStore.set(withPage)
+  showPage(pageCount(sceneStore.get()) - 1)
+}
+
+export function removePage(page: number): void {
+  if (pageCount(sceneStore.get()) <= 1) return
+  // Clips waiting for the beat: those of the page go, the later ones move with theirs.
+  const from = page * CLIP_COLUMNS
+  for (const [id, c] of [...queue.pending()]) {
+    if (c < from) continue
+    queue.cancel(id)
+    if (c >= from + CLIP_COLUMNS) queue.add(id, c - CLIP_COLUMNS)
+  }
+  publishQueue()
+  sceneStore.set((s) => withoutPage(s, page))
+  showPage(pageStore.get())
+}
+
 // The clip copied last, for "Paste" in the clip menu. Kept for the visit only.
 export const clipboardStore = createStore<Clip | null>(null)
 
@@ -266,7 +299,7 @@ export function copyClip(layer: number, column: number): void {
 export function pasteClip(layer: number, column: number): void {
   const clip = clipboardStore.get()
   const l = sceneStore.get().layers[layer]
-  if (!clip || !l || column < 0 || column >= CLIP_COLUMNS) return
+  if (!clip || !l || column < 0 || column >= l.clips.length) return
   unqueue(l.id, column)
   editLayer(layer, (l) => {
     const clips = [...l.clips]
@@ -282,7 +315,7 @@ export function renameClip(layer: number, column: number, name: string): void {
 }
 
 export function renameColumn(column: number, name: string): void {
-  if (column < 0 || column >= CLIP_COLUMNS) return
+  if (column < 0 || column >= sceneStore.get().columns.length) return
   sceneStore.set((s) => {
     const columns = [...s.columns]
     columns[column] = cleanClipName(name)
@@ -293,7 +326,7 @@ export function renameColumn(column: number, name: string): void {
 // Stores what the layer shows in one of its cells. A clip saved over keeps its launch mode
 // and its name: they label the cell, Rename and Empty are there to change them.
 export function saveClip(layer: number, column: number): void {
-  if (column < 0 || column >= CLIP_COLUMNS) return
+  if (column < 0 || column >= sceneStore.get().columns.length) return
   editLayer(layer, (l) => {
     const clips = [...l.clips]
     const { launch, name } = l.clips[column] ?? {}

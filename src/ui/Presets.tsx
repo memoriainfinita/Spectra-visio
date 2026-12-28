@@ -2,16 +2,48 @@ import { Download, Trash2, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { loadDemo } from '../app/demos'
 import { deleteScene, loadSavedScene, saveScene, scenesStore } from '../app/scenes'
-import { deletePreset, downloadPresets, importPresets, loadPreset, presetsStore, savePreset } from '../app/presets'
+import { deletePreset, downloadPresets, importPresets, loadFactoryPreset, loadPreset, presetsStore, savePreset } from '../app/presets'
 import { DEMOS } from '../engine/scene/demos'
+import { factoryPresets, type FactoryPreset } from '../engine/scene/factoryPresets'
 import { sceneStore } from '../app/scene'
+import { settingsStore } from '../app/settings'
 import { getVisual } from '../engine/render/registry'
 import { nameOf } from '../engine/render/visual'
 import { NAME_MAX } from '../engine/scene/preset'
 import { Hint } from './Hint'
+import { ShowFile } from './Show'
 import { useStore } from './useStore'
 import { useT } from './useT'
 
+// The presets that come with the app: a row for each visualization, with its calm and its
+// intense one.
+function FactoryPresets({ layer }: { layer: number }) {
+  const t = useT()
+  const list = factoryPresets(useStore(settingsStore, (s) => s.lang))
+  const rows = new Map<string, FactoryPreset[]>()
+  for (const p of list) rows.set(p.visual, [...(rows.get(p.visual) ?? []), p])
+  return (
+    <>
+      <h3 className="muted small">{t('presets.factory')}</h3>
+      <Hint text={t('presets.factory.hint', { n: layer })} />
+      <ul className="factory-list">
+        {[...rows].map(([visual, presets]) => {
+          const v = getVisual(visual)
+          return (
+            <li key={visual} className="factory-row">
+              <span className="factory-visual">{v ? nameOf(v, t) : visual}</span>
+              {presets.map((p) => (
+                <button key={p.id} className="factory-btn" title={`${t(p.mood === 'calm' ? 'presets.calm' : 'presets.intense')}. ${t('presets.load', { n: layer })}`} onClick={() => loadFactoryPreset(p.id)}>
+                  {p.name}
+                </button>
+              ))}
+            </li>
+          )
+        })}
+      </ul>
+    </>
+  )
+}
 
 export function Presets() {
   const t = useT()
@@ -94,6 +126,8 @@ export function Presets() {
         </button>
       </form>
 
+      <ShowFile />
+
       <h3 className="muted small">{t('presets.section', { n: layer })}</h3>
       <form
         className="preset-form"
@@ -137,6 +171,8 @@ export function Presets() {
           })}
         </ul>
       )}
+
+      <FactoryPresets layer={layer} />
     </section>
   )
 }

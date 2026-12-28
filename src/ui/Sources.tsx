@@ -6,6 +6,7 @@ import { AudiusBrowser } from './Audius'
 import { RadioBrowser } from './Radio'
 import { peekGraph } from '../engine/audio/graph'
 import { whileShown } from './hooks'
+import { cssColor } from './colors'
 import { useStore } from './useStore'
 import { useT } from './useT'
 
@@ -149,9 +150,9 @@ function LevelMeter() {
         const y = i * (bar + 4)
         ctx.fillStyle = 'rgba(255,255,255,0.06)'
         ctx.fillRect(0, y, width, bar)
-        ctx.fillStyle = v > 0.9 ? '#ff6b6b' : '#6ef7ff'
+        ctx.fillStyle = v > 0.9 ? cssColor('--danger') : cssColor('--accent')
         ctx.fillRect(0, y, v * width, bar)
-        ctx.fillStyle = '#ff8bf1'
+        ctx.fillStyle = cssColor('--accent-2')
         ctx.fillRect(Math.min(width - 2, peaks[i] * width), y, 2, bar)
       })
     }

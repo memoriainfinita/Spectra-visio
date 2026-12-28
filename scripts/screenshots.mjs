@@ -16,6 +16,7 @@ const page = await (await browser.newContext({ locale: 'en-US', viewport: { widt
 // The input fallback, so Playwright can fill the file chooser.
 await page.addInitScript(() => { delete window.showOpenFilePicker })
 await page.goto(url)
+page.setDefaultTimeout(90000)
 await page.waitForSelector('.stage canvas')
 await page.waitForTimeout(1500)
 
@@ -23,6 +24,7 @@ const wait = (ms) => page.waitForTimeout(ms)
 const tab = async (name) => { await page.getByRole('tab', { name, exact: true }).first().click(); await wait(400) }
 const shot = (name, dir = guide) => page.screenshot({ path: `${dir}${name}.png` })
 const closeNotices = async () => { for (const b of await page.getByRole('button', { name: 'Close', exact: true }).all()) await b.click().catch(() => {}); await wait(300) }
+const example = (name) => page.locator('.panel.presets .preset-main').filter({ has: page.locator('.preset-name').getByText(name, { exact: true }) }).first().click()
 const press = (key) => page.keyboard.press(key)
 
 const cont = page.locator('.notice-dialog').getByRole('button', { name: /^Continue/ })
@@ -55,7 +57,7 @@ await shot('visualizations')
 
 // The example scene.
 await tab('Scenes and presets')
-await page.getByRole('button', { name: /^Show/ }).first().click()
+await example('Show')
 await wait(2500)
 await closeNotices()
 await tab('Layers')
@@ -63,6 +65,13 @@ await tab('Inspector')
 await tab('Libraries')
 await tab('Scenes and presets')
 await shot('example-scene')
+
+// A show file and the factory presets, further down the same panel.
+const down = async (name) => { await page.locator('.panel.presets').getByRole('heading', { name, exact: true }).scrollIntoViewIfNeeded(); await page.locator('.panel.presets').getByRole('heading', { name, exact: true }).evaluate((h) => h.scrollIntoView({ block: 'start' })); await wait(400) }
+await down('Built in')
+await shot('factory-presets')
+await down('Show')
+await shot('show-file')
 
 // Its fire column, as the main image.
 await press('4')
@@ -102,6 +111,19 @@ await wait(700)
 await page.getByText('Keyboard shortcuts', { exact: true }).first().click()
 await wait(500)
 await shot('shortcuts')
+await page.getByText('External control', { exact: true }).first().click()
+await wait(500)
+await shot('external-control')
 await press('Escape')
+await wait(300)
+
+// The other examples, on the stage alone.
+for (const [name, file] of [['Drift', 'example-drift'], ['Club', 'example-club'], ['Poster', 'example-poster']]) {
+  await tab('Libraries')
+  await tab('Scenes and presets')
+  await example(name)
+  await wait(5000)
+  await page.locator('.stage').first().screenshot({ path: `${guide}${file}.png` })
+}
 
 await browser.close()

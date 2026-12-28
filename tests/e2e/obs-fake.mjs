@@ -61,6 +61,12 @@ function reader(socket, onText) {
 export function startFakeObs(port, password) {
   const stats = { requests: 0, bytes: 0, events: {}, identified: 0, rejected: 0, protocol: null }
   const browsers = new Set()
+  // Identified obs-websocket clients, with the event kinds each asked for.
+  const clients = new Map()
+  // What OBS does with a BroadcastCustomEvent request of another client.
+  const broadcast = (eventData) => {
+    for (const [s, subscriptions] of clients) if (subscriptions & 1) sendText(s, JSON.stringify({ op: 5, d: { eventType: 'CustomEvent', eventIntent: 1, eventData } }))
+  }
   const server = createServer((req, res) => { res.writeHead(404); res.end() })
   server.on('upgrade', (req, socket) => {
     socket.on('error', () => {})
@@ -90,6 +96,11 @@ export function startFakeObs(port, password) {
         }
         identified = true
         stats.identified++
+        clients.set(socket, msg.d.eventSubscriptions ?? 0)
+        socket.on('close', () => clients.delete(socket))
+        sendText(socket, JSON.stringify({ op: 2, d: { negotiatedRpcVersion: 1 } }))
+      } else if (msg.op === 3) {
+        clients.set(socket, msg.d.eventSubscriptions ?? 0)
         sendText(socket, JSON.stringify({ op: 2, d: { negotiatedRpcVersion: 1 } }))
       } else if (msg.op === 6) {
         if (!identified) { sendClose(socket, 4007); return }
@@ -107,7 +118,7 @@ export function startFakeObs(port, password) {
       }
     })
   })
-  return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve({ stats, close: () => new Promise((r) => { for (const b of browsers) b.destroy(); server.closeAllConnections?.(); server.close(r) }) })))
+  return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve({ stats, broadcast, close: () => new Promise((r) => { for (const b of browsers) b.destroy(); server.closeAllConnections?.(); server.close(r) }) })))
 }
 
 // For the page that plays the browser source: what obs-browser does with an emitted event.

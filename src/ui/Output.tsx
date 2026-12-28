@@ -1,12 +1,13 @@
 import { Circle, Copy, Download, Square, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { obsStore, setObsConnection, setObsEnabled, sourceUrl } from '../app/obs'
+import { obsStore, setObsConnection, setObsEnabled, setObsSources, sourceUrl } from '../app/obs'
 import { closeOutput, openOutput, outputStore, setPreview } from '../app/output'
 import { deleteKept, downloadKept, mimeSupported, recordStore, toggleRecording } from '../app/record'
 import { settingsStore } from '../app/settings'
 import { OUTPUT_ASPECTS, OUTPUT_SIZES, formatPixels, type OutputAspect, type OutputSize } from '../engine/output/format'
 import { RECORD_FPS, RECORD_QUALITIES, formatLabel, type RecordFps, type RecordQuality } from '../engine/record/recorder'
 import type { Settings } from '../storage/settings'
+import { VIDEO_HEIGHTS } from '../engine/obs/sources'
 import { useStore } from './useStore'
 import { useT } from './useT'
 import { Hint } from './Hint'
@@ -78,6 +79,23 @@ function Obs() {
           {t('obs.requestError', { msg: obs.requestError })}
         </p>
       )}
+      <label className="check">
+        <input type="checkbox" checked={settings.sources} onChange={(e) => setObsSources({ sources: e.target.checked })} />
+        <span>{t('obs.sources')}</span>
+      </label>
+      {settings.sources && (
+        <label className="field">
+          <span>{t('obs.videoHeight')}</span>
+          <select value={settings.videoHeight} onChange={(e) => setObsSources({ videoHeight: VIDEO_HEIGHTS.find((h) => h === Number(e.target.value)) })}>
+            {VIDEO_HEIGHTS.map((h) => (
+              <option key={h} value={h}>
+                {h}p
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <Hint text={t('obs.sourcesHint')} />
       <details className="live-keys" open={obs.status === 'error' || undefined}>
         <summary>{t('obs.connection')}</summary>
         <label className="field">

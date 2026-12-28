@@ -1,14 +1,18 @@
 import { createStore } from '../core/store'
 import { encodeFrame } from '../engine/obs/codec'
 import { FRAME_EVENT, SOURCE_PARAM, STATE_EVENT, wrap, type FrameMessage, type StateMessage } from '../engine/obs/messages'
+import type { VideoHeight } from '../engine/obs/sources'
 import { ObsSocket, type ObsSocketError } from '../engine/obs/websocket'
+import { takeObsEvent } from './control'
 import { analysis, renderer } from './engine'
 import { liveOutput } from './live'
 import { controlValues } from './midi'
+import { sendSources, sourceIds } from './obsSources'
 import { logoStore, overlayData } from './overlays'
 import { sceneStore } from './scene'
 import { settingsStore } from './settings'
 import { shadersStore } from './shaders'
+import { elementsStore } from './visualInput'
 import { requestFrame, cancelFrame } from '../core/frames'
 
 // The link to OBS: this window sends the analysis, the scene and the live switches to the
@@ -48,6 +52,7 @@ export function sourceUrl(): string {
 
 export function initObs(): void {
   if (settingsStore.get().obs.enabled) connect()
+  settingsStore.subscribe(() => socket?.listen(settingsStore.get().control.obs))
 }
 
 export function setObsEnabled(on: boolean): void {
@@ -56,6 +61,10 @@ export function setObsEnabled(on: boolean): void {
     retries = 0
     connect()
   } else disconnect()
+}
+
+export function setObsSources(value: { sources?: boolean; videoHeight?: VideoHeight }): void {
+  settingsStore.set((s) => ({ ...s, obs: { ...s.obs, ...value } }))
 }
 
 export function setObsConnection(url: string, password: string): void {
@@ -94,7 +103,8 @@ function connect(): void {
       onRequestError: (message) => {
         if (obsStore.get().requestError !== message) obsStore.set((st) => ({ ...st, requestError: message }))
       },
-    })
+      onCustomEvent: takeObsEvent,
+    }, settingsStore.get().control.obs)
   } catch {
     // A malformed address.
     obsStore.set({ status: 'error', error: 'closed', requestError: null })
@@ -146,7 +156,7 @@ function send(now: number): void {
   lastFrame = now
   const overlay = overlayData()
   // What the state is made of; a change of any of them sends it at once.
-  const parts = [sceneStore.get(), shadersStore.get(), renderer.fixedSize, overlay.trackId, overlay.title, overlay.artist, overlay.lyrics, logoStore.get().image]
+  const parts = [sceneStore.get(), shadersStore.get(), renderer.fixedSize, overlay.trackId, overlay.title, overlay.artist, overlay.lyrics, logoStore.get().image, elementsStore.get(), settingsStore.get().obs.sources]
   if (now - lastState >= STATE_EVERY_MS || parts.some((p, i) => p !== sent[i])) {
     lastState = now
     sent = parts
@@ -156,10 +166,12 @@ function send(now: number): void {
       size: renderer.fixedSize,
       track: { id: overlay.trackId, title: overlay.title, artist: overlay.artist, lyrics: overlay.lyrics },
       logo: logoUrl(logoStore.get().image),
+      sources: sourceIds(),
     }
     s.emit(STATE_EVENT, wrap(state))
   }
   const frame = analysis.frame(now)
   const message: FrameMessage = { f: frame ? encodeFrame(frame) : null, out: liveOutput(now, frame), c: controlValues(), time: overlay.time }
   s.emit(FRAME_EVENT, wrap(message))
+  sendSources(s, now)
 }

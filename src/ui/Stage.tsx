@@ -1,11 +1,14 @@
-import { ChevronLeft, ChevronRight, EyeOff, Maximize, Minimize, Pause, Play, SkipForward } from 'lucide-react'
+import { ChevronLeft, ChevronRight, EyeOff, Maximize, Minimize, Pause, Play, SkipForward, Sparkles } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { loadDemo } from '../app/demos'
 import { inputs, player, renderer } from '../app/engine'
 import { stepVisual } from '../app/gestures'
 import { liveStore, toggleLive } from '../app/live'
 import { outputStore } from '../app/output'
+import { sceneStore } from '../app/scene'
 import { settingsStore } from '../app/settings'
 import { transport } from '../app/transport'
+import { isStartScene } from '../engine/scene/scene'
 import { useStore } from './useStore'
 import { useT } from './useT'
 
@@ -28,6 +31,7 @@ export function Stage() {
   const streamSource = useStore(inputs.state, (s) => s.kind === 'stream' && s.status !== 'idle')
   const playing = streamSource ? streamPlaying : playerPlaying
   const blackout = useStore(liveStore, (s) => s.blackout)
+  const untouched = useStore(sceneStore, isStartScene)
   const box = useRef<HTMLElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [full, setFull] = useState(false)
@@ -134,6 +138,11 @@ export function Stage() {
       <canvas ref={canvas} />
       {paused && <p className="stage-error">{t('stage.paused')}</p>}
       {status.error && <p className="stage-error">{status.error === 'noWebgl' ? t('stage.noWebgl') : t('stage.error', { msg: status.error })}</p>}
+      {untouched && !full && !bar && (
+        <button className="btn stage-example" title={t('stage.example.hint')} onClick={() => loadDemo('show')}>
+          <Sparkles size={15} aria-hidden /> {t('stage.example')}
+        </button>
+      )}
       {bar && (
         <div className="touch-bar">
           {barButton(t('stage.previousVisual'), <ChevronLeft size={26} />, () => stepVisual(-1))}

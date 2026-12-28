@@ -1,7 +1,9 @@
 import { get, set } from 'idb-keyval'
 import { createStore } from '../core/store'
 import { applyPreset, cleanName, exportPresets, normalizePresets, parsePresets, presetFrom, type Preset } from '../engine/scene/preset'
+import { factoryPresets } from '../engine/scene/factoryPresets'
 import { sceneStore } from './scene'
+import { settingsStore } from './settings'
 import { offerUndo, putBack } from './undoable'
 
 const KEY = 'presets'
@@ -32,6 +34,12 @@ export function savePreset(name: string): boolean {
 
 export function loadPreset(id: string): void {
   const p = presetsStore.get().find((x) => x.id === id)
+  if (p) sceneStore.set((s) => applyPreset(s, s.selected, p))
+}
+
+// One of those that come with the app, on the selected layer.
+export function loadFactoryPreset(id: string): void {
+  const p = factoryPresets(settingsStore.get().lang).find((x) => x.id === id)
   if (p) sceneStore.set((s) => applyPreset(s, s.selected, p))
 }
 

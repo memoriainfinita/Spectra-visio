@@ -7,6 +7,7 @@ import { BEAT_SLOTS, KICK, SECTION } from '../engine/analysis/analyzer'
 import type { MessageKey } from '../i18n'
 import { BAND_CHOICES, LATENCY_OFFSET_MAX, LATENCY_OFFSET_MIN, type AnalysisSettings } from '../storage/settings'
 import { whileShown } from './hooks'
+import { cssColor } from './colors'
 import { useStore } from './useStore'
 import { useT } from './useT'
 
@@ -149,9 +150,9 @@ function Scope() {
       const w = width / n
       for (let i = 0; i < n; i++) {
         const x = i * w + 1
-        ctx.fillStyle = '#6ef7ff'
+        ctx.fillStyle = cssColor('--accent')
         ctx.fillRect(x, mid - f.bandsL[i] * (mid - 2), w - 2, f.bandsL[i] * (mid - 2))
-        ctx.fillStyle = '#ff8bf1'
+        ctx.fillStyle = cssColor('--accent-2')
         ctx.fillRect(x, mid + 1, w - 2, f.bandsR[i] * (mid - 2))
       }
       for (let i = 0; i < BEAT_SLOTS; i++) {

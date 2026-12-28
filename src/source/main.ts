@@ -1,16 +1,13 @@
 import { createFrame, type AnalysisFrame } from '../engine/analysis/analyzer'
 import type { OutputState } from '../engine/live/live'
 import { decodeFrame } from '../engine/obs/codec'
-import { FRAME_EVENT, STATE_EVENT, unwrap, type FrameMessage, type StateMessage } from '../engine/obs/messages'
+import { FRAME_EVENT, SOURCE_EVENT, STATE_EVENT, unwrap, type FrameMessage, type SourceMessage, type StateMessage } from '../engine/obs/messages'
 import { setUserVisuals } from '../engine/render/registry'
 import type { VisualDef } from '../engine/render/visual'
 import { normalizeScene } from '../engine/scene/scene'
 import { userVisual, type UserShader } from '../engine/shaders/userVisual'
-import type { VisualSource } from '../engine/render/visualInput'
 import { startView, type ViewBridge } from '../output/view'
-
-// The browser source has no visual input: OBS has no camera or file to hand it.
-const NO_VISUALS: ReadonlyMap<string, VisualSource> = new Map()
+import { keepPictures, pictures, takePicture } from './pictures'
 
 // The OBS source: a browser source in OBS pointed at `?source`. OBS gives it no microphone
 // and its own storage, so everything comes from the app in the browser, through
@@ -45,6 +42,11 @@ window.addEventListener(FRAME_EVENT, (e) => {
   time = m.time
 })
 
+window.addEventListener(SOURCE_EVENT, (e) => {
+  const m = unwrap<SourceMessage>((e as CustomEvent).detail)
+  if (m) takePicture(m)
+})
+
 window.addEventListener(STATE_EVENT, (e) => {
   const m = unwrap<StateMessage>((e as CustomEvent).detail)
   if (!m) return
@@ -68,6 +70,8 @@ window.addEventListener(STATE_EVENT, (e) => {
   }
   // Whatever build of the app sent it, the scene is read as the app reads a saved one.
   state = { ...m, scene: normalizeScene(m.scene) }
+  // An app from before the sources travelled says nothing of them.
+  keepPictures(m.sources ?? [])
   if (m.logo !== logoUrl) {
     logoUrl = m.logo
     logo = null
@@ -92,7 +96,7 @@ function bridge(): ViewBridge | null {
     output: () => out,
     control: (id) => controls.get(id) ?? 0,
     overlay: () => ({ trackId: s.track.id, title: s.track.title, artist: s.track.artist, lyrics: s.track.lyrics, time: time + (live ? (now - frameAt) / 1000 : 0), logo }),
-    visuals: () => NO_VISUALS,
+    visuals: pictures,
     shaders: () => shaders,
     size: () => s.size,
     key: () => {},

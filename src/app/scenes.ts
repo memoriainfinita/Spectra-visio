@@ -4,7 +4,7 @@ import { translate } from '../i18n'
 import { cleanName } from '../engine/scene/preset'
 import { normalizeSavedScenes, type SavedScene } from '../engine/scene/savedScenes'
 import { notify } from './notices'
-import { sceneStore } from './scene'
+import { sceneStore, showPage } from './scene'
 import { settingsStore } from './settings'
 import { offerUndo, putBack } from './undoable'
 
@@ -40,6 +40,7 @@ export function loadSavedScene(id: string): void {
   const found = scenesStore.get().find((x) => x.id === id)
   if (!found) return
   sceneStore.set((s) => ({ ...structuredClone(found.scene), overlays: s.overlays }))
+  showPage(0)
   notify(translate(settingsStore.get().lang, 'demo.loaded', { name: found.name }))
 }
 

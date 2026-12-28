@@ -39,7 +39,7 @@ export function startView(o: ViewOptions): void {
 html, body { margin: 0; height: 100%; background: ${background}; overflow: hidden; }
 canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; }
 body.idle { cursor: none; }
-.lost { position: fixed; inset: auto 0 24px; text-align: center; color: #7b86a5; font: 14px system-ui, sans-serif; }
+.lost { position: fixed; inset: auto 0 24px; text-align: center; color: #9fb0bb; font: 14px system-ui, sans-serif; }
 `
   document.head.append(style)
   const root = document.getElementById('root')!

@@ -9,8 +9,8 @@ const PUB = fileURLToPath(new URL('../public/', import.meta.url))
 const svg = readFileSync(PUB + 'favicon.svg', 'utf8')
 // Maskable: square background, the mark scaled to 70 % around the centre.
 const inner = svg.replace(/<svg[^>]*>/, '').replace('</svg>', '').replace(/<rect[^>]*\/>/, '')
-const maskable = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#06070f"/><g transform="translate(16 16) scale(0.7) translate(-16 -16)">${inner}</g></svg>`
-const apple = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#06070f"/><g transform="translate(16 16) scale(0.85) translate(-16 -16)">${inner}</g></svg>`
+const maskable = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#1c2932"/><g transform="translate(16 16) scale(0.7) translate(-16 -16)">${inner}</g></svg>`
+const apple = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#1c2932"/><g transform="translate(16 16) scale(0.85) translate(-16 -16)">${inner}</g></svg>`
 
 const browser = await chromium.launch({ channel: 'chrome' })
 const page = await browser.newPage()

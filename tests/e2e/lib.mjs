@@ -49,7 +49,8 @@ export async function open(kind, { camera = false, notice = false, reveal = true
   const errors = []
   page.on('pageerror', (e) => errors.push('pageerror ' + e.message))
   // Firefox warns once when the thumbnails' own WebGL context is released; that is expected.
-  page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !m.text().includes('WebGL context was lost')) errors.push(m.type() + ' ' + m.text()) })
+  // Its "bounce tracker" note is about localhost being opened over and over by these checks.
+  page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !/WebGL context was lost|bounce tracker/.test(m.text())) errors.push(m.type() + ' ' + m.text()) })
   // The input fallback, so Playwright can fill the file chooser in Chrome too.
   await page.addInitScript(() => { delete window.showOpenFilePicker })
   // A page script that has to run before the app, such as a fake device.

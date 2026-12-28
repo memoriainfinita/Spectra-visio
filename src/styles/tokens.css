@@ -1,15 +1,34 @@
+/* The identity of the Spectra ecosystem: its dark base, the green of the engines (Visio is
+   one) and Roboto. The brand green fills; written or drawn thin, a lighter one that reads on
+   every surface. Pink is for modulation. tokens.test.ts measures the contrast. */
 :root {
-  --bg: #06070f;
-  --panel: rgba(19, 22, 41, 0.78);
-  --accent: #6ef7ff;
+  --bg-rgb: 15 23 28;
+  --bg: #0f171c;
+  --panel-rgb: 28 41 50;
+  --panel: rgb(var(--panel-rgb) / 0.86);
+  /* Menus, dialogs, notices: over everything else. */
+  --raised: #1c2932;
+  --accent-rgb: 63 199 138;
+  --accent: #3fc78a;
+  --accent-fill: #23a36c;
+  --accent-fill-hover: #2bb87b;
+  --on-accent: #0b1216;
+  --accent-2-rgb: 255 139 241;
   --accent-2: #ff8bf1;
-  --text: #e7ecff;
-  --muted: #7b86a5;
-  --danger: #ff6b6b;
-  --border: rgba(255, 255, 255, 0.08);
-  --shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  /* Lightens what is under it: hovers, wells, lines. */
+  --tint-rgb: 255 255 255;
+  /* Darkens an image under text. */
+  --scrim-rgb: 0 0 0;
+  --stage: #000;
+  --text: #e8eff3;
+  --muted: #9fb0bb;
+  --danger: #ff7b7b;
+  --star: #ffd166;
+  --grip: #566874;
+  --border: rgb(var(--tint-rgb) / 0.1);
+  --shadow: 0 10px 40px rgb(var(--scrim-rgb) / 0.35);
   --radius: 12px;
-  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: 'Roboto Variable', Roboto, system-ui, sans-serif;
   --font-mono: ui-monospace, Consolas, monospace;
   color-scheme: dark;
 }

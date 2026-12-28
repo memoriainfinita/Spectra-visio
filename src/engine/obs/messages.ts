@@ -11,6 +11,7 @@ import type { WireFrame } from './codec'
 export const SOURCE_PARAM = 'source'
 export const FRAME_EVENT = 'spectravisio-frame'
 export const STATE_EVENT = 'spectravisio-state'
+export const SOURCE_EVENT = 'spectravisio-source'
 
 // Every frame.
 export interface FrameMessage {
@@ -31,9 +32,21 @@ export interface StateMessage {
   track: { id: string | null; title: string; artist: string; lyrics: readonly LrcLine[] | null }
   // PNG data URL.
   logo: string | null
+  // The layers that have a visual source.
+  sources: readonly string[]
 }
 
-export const wrap = (message: FrameMessage | StateMessage) => ({ p: JSON.stringify(message) })
+// A picture of the visual source of a layer.
+export interface SourceMessage {
+  // The layer.
+  id: string
+  // Changes with the picture; the same one is sent again for a source that starts later.
+  v: number
+  // JPEG, WebP or PNG data URL.
+  d: string
+}
+
+export const wrap = (message: FrameMessage | StateMessage | SourceMessage) => ({ p: JSON.stringify(message) })
 
 export function unwrap<T>(detail: unknown): T | null {
   try {

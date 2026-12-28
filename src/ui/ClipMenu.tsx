@@ -7,7 +7,7 @@ import { createStore } from '../core/store'
 import type { MidiTarget } from '../engine/midi/midi'
 import { getVisual } from '../engine/render/registry'
 import { nameOf } from '../engine/render/visual'
-import { CLIP_NAME_MAX, type Clip } from '../engine/scene/scene'
+import { CLIP_COLUMNS, CLIP_NAME_MAX, type Clip } from '../engine/scene/scene'
 import { menuHandlers, useMenuBox, type MenuPlace } from './contextMenu'
 import { MidiLearn } from './Midi'
 import { useStore } from './useStore'
@@ -66,7 +66,8 @@ export function ClipMenu() {
   if (what.kind === 'clip' && i < 0) return null
   const c = what.column
   const title = what.kind === 'clip' ? (clip ? clipName(clip, t) : t('clips.emptyCell', { n: i + 1, c: c + 1 })) : columnLabel(scene.columns, c, t)
-  const target = `column${c + 1}` as MidiTarget
+  // The note is of the column's place on the page, whichever page is shown.
+  const target = `column${(c % CLIP_COLUMNS) + 1}` as MidiTarget
 
   const run = (fn: () => void) => () => {
     fn()

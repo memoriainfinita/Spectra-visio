@@ -1,10 +1,9 @@
-import type { BandRef, BeatRef, Curve, LfoShape, ModSource, Modulation } from '../modulation/modulation'
-import type { ModDest, ModTarget, SharedModulator } from '../modulation/shared'
 import type { Lang, MessageKey } from '../../i18n'
-import type { Params } from '../render/visual'
-import { COMP, PANEL_KNOBS, emptyKnobs, type Knob, type KnobDest, type KnobTarget, type Variation } from './knobs'
-import { CLIP_COLUMNS } from './limits'
-import { defaultScene, newLayer, normalizeScene, type BlendMode, type Clip, type EffectState, type LayerState, type SceneState, type Side, type VisualSettings } from './scene'
+import { COMP, PANEL_KNOBS, type Variation } from './knobs'
+import { EXAMPLES } from './exampleScenes'
+import { PALETTE, band, beat, clip, drift, effect, lfo, mod, row, settings, tint, uid } from './pieces'
+import { build, dest, fx, knob, knobs, layer, modulator, opacity, to } from './sceneParts'
+import { normalizeScene, type Clip, type SceneState } from './scene'
 
 // The scene that shows what the app does, loaded from the presets panel: three layers by
 // family, a column for each moment with a look of its own (a palette per column) and one thing
@@ -12,12 +11,29 @@ import { defaultScene, newLayer, normalizeScene, type BlendMode, type Clip, type
 // variations, the crossfader and my panel. Every visualization is in it. It moves by itself
 // (oscillators), so it can be tried without music, and reacts to the sound when there is any.
 // Built from the same pieces as a saved scene and checked by the same normalization. The names
-// it carries (columns, knobs, modulators) come in the language of the app. More scenes can be
-// added to the list.
+// it carries (columns, knobs, modulators) come in the language of the app. The other examples,
+// each a place of its own instead of a tour, are in `exampleScenes.ts`.
 
-export const DEMOS = [{ id: 'show', name: 'demo.show', hint: 'demo.show.hint' }] as const satisfies readonly { id: string; name: MessageKey; hint: MessageKey }[]
+interface Demo {
+  id: string
+  name: MessageKey
+  hint: MessageKey
+  // Its overlays are part of it and replace the ones there are; the others leave them.
+  overlays?: boolean
+  // Example shaders it draws with, by their id; its visualizations name them `exampleShader(id)`.
+  shaders?: readonly string[]
+}
+
+export const DEMOS = [
+  { id: 'show', name: 'demo.show', hint: 'demo.show.hint' },
+  { id: 'drift', name: 'demo.drift', hint: 'demo.drift.hint' },
+  { id: 'club', name: 'demo.club', hint: 'demo.club.hint' },
+  { id: 'song', name: 'demo.song', hint: 'demo.song.hint', overlays: true },
+  { id: 'poster', name: 'demo.poster', hint: 'demo.poster.hint', overlays: true, shaders: ['flow'] },
+] as const satisfies readonly Demo[]
 
 export type DemoId = (typeof DEMOS)[number]['id']
+export const demoOf = (id: DemoId): Demo => DEMOS.find((d) => d.id === id)!
 
 // The names a demo gives to what it holds.
 const NAMES = {
@@ -33,55 +49,6 @@ const NAMES = {
   },
 } as const
 type Names = (typeof NAMES)[Lang]
-
-// Rows of the palette effect (src/engine/effects/palettes.ts).
-const PALETTE = { fire: 0, ice: 1, neon: 2, sunset: 3, forest: 4, ocean: 5, mono: 6, rainbow: 7 } as const
-
-let seq = 0
-// Ids are unique in a scene; a counter keeps loading the same demo twice apart.
-const uid = (prefix: string) => `${prefix}${Date.now().toString(36)}${++seq}`
-
-const lfo = (shape: LfoShape, rate: number): ModSource => ({ kind: 'lfo', shape, rate, sync: true })
-const beat = (band: BeatRef = 'kick', decay = 250): ModSource => ({ kind: 'beat', band, decay })
-const band = (b: BandRef): ModSource => ({ kind: 'band', band: b })
-const mod = (source: ModSource, amount: number, curve: Curve = 'linear', smoothing = 0): Modulation => ({ id: uid('m'), source, amount, curve, smoothing })
-
-const settings = (params: Params = {}, mods: Record<string, Modulation[]> = {}): VisualSettings => ({ params, mods })
-const effect = (type: string, params: Params = {}, mods: Record<string, Modulation[]> = {}): EffectState => ({ id: uid('e'), type, enabled: true, ...settings(params, mods) })
-const clip = (visual: string, s: VisualSettings = settings(), extra: Partial<Clip> = {}): Clip => ({ visual, settings: s, effects: [], ...extra })
-const row = (...list: Clip[]): (Clip | null)[] => Array.from({ length: CLIP_COLUMNS }, (_, i) => list[i] ?? null)
-
-interface LayerSpec {
-  visual: string
-  blend?: BlendMode
-  opacity?: number
-  side?: Side | null
-  settings?: VisualSettings
-  effects?: EffectState[]
-  clips?: (Clip | null)[]
-  // Column of the clip it starts on.
-  active?: number
-}
-
-function layer(id: string, s: LayerSpec): LayerState {
-  const base = newLayer(id, s.visual, s.side ?? null)
-  return { ...base, blend: s.blend ?? 'normal', opacity: s.opacity ?? 1, effects: s.effects ?? [], perVisual: s.settings ? { [s.visual]: s.settings } : {}, clips: s.clips ?? base.clips, active: s.active ?? null }
-}
-
-const fx = (owner: string, type: string, p: string, nth = 0): ModTarget => ({ kind: 'effect', owner, type, nth, param: p })
-const opacity = (layerId: string): ModTarget => ({ kind: 'opacity', layer: layerId })
-const dest = (target: KnobTarget, from = 0, to = 1): KnobDest => ({ target, from, to })
-const knobs = (n: number, list: Knob[]): Knob[] => [...list, ...emptyKnobs(n)].slice(0, n)
-const knob = (name: string, value: number, ...dests: KnobDest[]): Knob => ({ name, value, dests })
-const to = (target: ModTarget, amount: number): ModDest => ({ target, amount })
-const modulator = (name: string, source: ModSource, dests: ModDest[], curve: Curve = 'linear', smoothing = 0): SharedModulator => ({ id: uid('s'), name, source, curve, smoothing, dests })
-
-function build(parts: Partial<SceneState> & { layers: LayerState[] }): SceneState {
-  return normalizeScene({ ...defaultScene(), ...parts })
-}
-
-// A palette for a clip: the visualization is drawn in its colors, and the palette drifts slowly.
-const tint = (palette: number): EffectState => effect('palette', { palette, amount: 1 }, { offset: [mod(lfo('sine', 0.125), 0.15)] })
 
 // A whole set in one scene: three layers by family (spectrum on side A, shapes and fractals on
 // side B, space and shader across both), and a column for each moment that launches one
@@ -99,8 +66,8 @@ function show(n: Names): SceneState {
   const moments: { name: string; a: Clip; b: Clip; c: Clip }[] = [
     {
       name: n.intro,
-      a: { ...clip('oscilloscope', settings({ thickness: 2 })), effects: [tint(PALETTE.ocean)] },
-      b: { ...clip('kaleido', settings({ intensity: 1.3 }, { segments: [mod(lfo('triangle', 0.125), 0.5)] })), effects: [tint(PALETTE.ocean)] },
+      a: { ...clip('oscilloscope', settings({ thickness: 1.2, gain: 0.45, intensity: 0.55 })), effects: [tint(PALETTE.ocean)] },
+      b: { ...clip('kaleido', settings({ intensity: 0.8, sensitivity: 0.55 }, { segments: [mod(drift('triangle', 16), 0.5)] })), effects: [tint(PALETTE.ocean)] },
       c: { ...clip('starfield', settings({ warp: 1.2 })), effects: [tint(PALETTE.ocean)] },
     },
     {
@@ -113,7 +80,7 @@ function show(n: Names): SceneState {
       name: n.flow,
       a: { ...clip('ribbons', settings({ rows: 7 }, { amplitude: [mod(lfo('sine', 0.5), 0.5)] })), effects: [tint(PALETTE.sunset), effect('trails', { length: 1.3 })] },
       b: { ...clip('gridWarp', settings({}, { warp: [mod(band('bass'), 0.6, 'smooth', 150)] })), effects: [tint(PALETTE.sunset)] },
-      c: { ...clip('plasma', settings({ scale: 1.6 }, { scale: [mod(lfo('sine', 0.125), 0.4)] })), effects: [tint(PALETTE.sunset)] },
+      c: { ...clip('plasma', settings({ scale: 1.6 }, { scale: [mod(drift('sine', 16), 0.4)] })), effects: [tint(PALETTE.sunset)] },
     },
     {
       name: n.burst,
@@ -142,7 +109,7 @@ function show(n: Names): SceneState {
     {
       name: n.milkdrop,
       a: { ...clip('bars', settings({}, { sensitivity: [mod(band('bass'), 0.4)] })), effects: [tint(PALETTE.mono)] },
-      b: { ...clip('kaleido'), effects: [effect('color', { saturation: 1.3 }, { hue: [mod(lfo('saw', 0.125), 1)] })] },
+      b: { ...clip('kaleido'), effects: [effect('color', { saturation: 1.3 }, { hue: [mod(drift('saw', 16), 1)] })] },
       c: clip('milkdrop'),
     },
   ]
@@ -195,6 +162,9 @@ function show(n: Names): SceneState {
   })
 }
 
-export function demoScene(_id: DemoId, lang: Lang = 'es'): SceneState {
-  return show(NAMES[lang])
+// As written: `normalizeScene` checks it, once its shaders are among the visualizations.
+export function rawDemo(id: DemoId, lang: Lang = 'es'): SceneState {
+  return id === 'show' ? show(NAMES[lang]) : EXAMPLES[id](lang)
 }
+
+export const demoScene = (id: DemoId, lang: Lang = 'es'): SceneState => normalizeScene(rawDemo(id, lang))

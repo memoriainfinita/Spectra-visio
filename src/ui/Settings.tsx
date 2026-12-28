@@ -7,6 +7,7 @@ import { FPS_CAPS, type FpsCap } from '../engine/render/quality'
 import { LANGS, isLang, type MessageKey } from '../i18n'
 import type { Settings as SettingsData } from '../storage/settings'
 import { opfsSupported } from '../storage/opfs'
+import { Control } from './Control'
 import { Hint } from './Hint'
 import { Midi } from './Midi'
 import { Row, Switch } from './SettingRow'
@@ -183,7 +184,7 @@ function Reset() {
   )
 }
 
-export const SECTIONS = ['general', 'online', 'access', 'perf', 'keys', 'midi', 'backup', 'reset'] as const
+export const SECTIONS = ['general', 'online', 'access', 'perf', 'keys', 'midi', 'control', 'backup', 'reset'] as const
 export type SectionId = (typeof SECTIONS)[number]
 
 export const SECTION_TITLE: Record<SectionId, MessageKey> = {
@@ -193,6 +194,7 @@ export const SECTION_TITLE: Record<SectionId, MessageKey> = {
   perf: 'perf.title',
   keys: 'live.keys',
   midi: 'midi.title',
+  control: 'control.title',
   backup: 'settings.backup',
   reset: 'settings.reset',
 }
@@ -202,6 +204,7 @@ const SECTION_HINT: Partial<Record<SectionId, MessageKey>> = {
   online: 'settings.onlineHint',
   perf: 'perf.hint',
   keys: 'live.keyHint',
+  control: 'control.hint',
   backup: 'settings.backupHint',
 }
 
@@ -211,6 +214,7 @@ const BODY: Record<Exclude<SectionId, 'midi'>, () => ReactNode> = {
   access: () => <Accessibility />,
   perf: () => <Performance />,
   keys: () => <Shortcuts />,
+  control: () => <Control />,
   backup: () => <Backup />,
   reset: () => <Reset />,
 }

@@ -89,6 +89,8 @@ await panel.getByLabel('Filtrar por nombre').fill('sin')
 log('filter "sin":', (await panel.locator('.radio-name').allTextContents()).join(' | '))
 await panel.getByLabel('Filtrar por nombre').fill('')
 await panel.getByRole('button', { name: 'Añadir Canal con CORS a favoritos' }).click()
+// The browser's store is written in the background: a reload in the same instant can beat it.
+await page.waitForTimeout(500)
 await page.reload()
 await page.waitForSelector('.stage canvas')
 await reveal(page)
