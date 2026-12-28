@@ -23,6 +23,8 @@ Click a layer to edit it in the **Inspector** on the right.
 
 There are 21 built-in ones, plus Milkdrop presets and shaders you import (ISF or Shadertoy-style code) in **Libraries › Shaders**, with four examples written for the app. Imported shaders are put on a layer from the same browser.
 
+To start from something already set up, use a [built-in preset](example-scene.md#built-in-presets).
+
 ## Set it up in the Inspector
 
 The **Inspector** has three levels: **Composition**, **Layer** and **Clip**. On a layer you choose the content (**Visualization** or **Visual source**), edit its parameters and add effects. The effects are bloom, feedback, trails, mirror, kaleidoscope, colour correction, palette and a mix with the visual source, and they apply in the order of the list.

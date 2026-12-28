@@ -296,3 +296,13 @@ Status se había vuelto un diario fechado. Se copia aquí tal cual (revisión y 
 - Fuegos artificiales: el tono era aleatorio en todo el círculo y su control no hacía nada; ahora sale de cinco tonos que el control gira
 - Descartadas al reproducirlas: el vídeo de una capa no se pausa al elegir otra, y el destello de «Flor estroboscópica» casi no depende de los fps
 - Sale de `state.md`: Comprobaciones del 2026-11-20, sobre `b472d67` (cierre): typecheck, 288 tests unitarios, build y `pnpm audit --prod` (sin vulnerabilidades conocidas) en verde. Batería completa de e2e en Firefox y Chrome: 90 de 92 ejecuciones `ok`; `layers` en Firefox (400 s, `SIGTERM`) y `obs` en Firefox (todas sus comprobaciones pasaron y el guion se quedó colgado cerrando el servidor falso) fallaron, y pasaron los dos al repetirlos solos: intermitentes con la máquina cargada, no de la versión.
+
+### 2026-12-28 — Lo que quedaba abierto
+
+- Sale de Aparcado y de «fuera de alcance» a petición de mykl: show, páginas de clips, fuente visual a OBS, control externo e identidad. La regla «funciones nuevas solo tras ver qué dicen los usuarios» no se aplicó a este encargo
+- La única escena de ejemplo, «Espectáculo», estaba dentro de Bibliotecas y mykl no la encontró en Pages: de ahí el botón sobre el escenario y que «Escenas y presets» sea la primera pestaña
+- OSC estaba descartado porque una página no puede recibirlo. Se resolvió con un puente aparte, sin cambiar la app a nativa
+- Fuente visual a OBS por fotogramas y no por WebRTC: la fuente de OBS no puede responder a la app sin la contraseña de obs-websocket. La app tampoco sabe cuándo aparece la fuente, y por eso lo quieto se repite cada 3 s
+- `.spectra.zip` y no `.spectra`: Spectra Cue OBS ya usa esa extensión para un archivo suyo
+- Los seis fallos de `obs-source` eran del guion: el tamaño y el crossfader no eran los mismos en la app y en la fuente, y el ritmo se medía contra 3 s fijos en lugar del tiempo real
+- Sale de `state.md`: Comprobaciones del 2026-12-27, sobre los arreglos de la segunda auditoría: typecheck, 296 tests unitarios y build en verde. Batería completa de e2e en Firefox y Chrome: 83 de 92 a la primera; los nueve fallos y `record` se corrigieron o repitieron y pasan en los dos. Los cambios posteriores a la batería son la etiqueta del aviso, el borrado de la grabación y guiones. «En verde» significa que el guion no se colgó ni imprimió `FAIL` (`tests/e2e/README.md`: no son aserciones). Los e2e corren contra `dist`: `pnpm build` antes. Historial de comprobaciones anteriores en `state-history.md`

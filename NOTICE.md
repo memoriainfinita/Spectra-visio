@@ -9,3 +9,11 @@ SpectraVisio plays Milkdrop presets through [Butterchurn](https://github.com/jbe
 - No license for the presets was found in the package or in its sources. They are not covered by this project's GPL-3.0 license and remain the work of their authors.
 
 To have a preset removed, open an issue at https://github.com/memoriainfinita/Spectra-visio/issues naming it. It will be taken out of the build.
+
+## Roboto
+
+The interface uses [Roboto](https://github.com/googlefonts/roboto-classic) (Copyright 2011 The Roboto Project Authors), from the package `@fontsource-variable/roboto` 6.0.1, under the SIL Open Font License 1.1. The font is bundled into the published build.
+
+## fflate
+
+Shows are written and read with [fflate](https://github.com/101arrowz/fflate) 0.8.4, under the MIT license.

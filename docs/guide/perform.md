@@ -16,6 +16,8 @@ Under the clip grid:
 
 Each column of the grid launches one clip on every layer. Name a column with a right click on its number, give it a MIDI note there, and launch it with `1` to `9`, with the click or with the note. Clips can wait for the beat, and the **Transition** setting fades from one clip to the next.
 
+The grid can have up to eight pages of nine columns: add them with the **+** above the grid and move between them there or with `,` and `.`. The number keys and the MIDI notes act on the page you see, and changing page does not stop what is playing.
+
 ## Shortcuts
 
 Every action has a key, listed and editable in **Settings › Keyboard shortcuts**: click a key and press the new one.

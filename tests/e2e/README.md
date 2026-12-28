@@ -19,7 +19,7 @@ Audio is always muted: Chrome with `--mute-audio`, Firefox with `media.volume_sc
 ## Files
 
 - `lib.mjs`: launching, the generated test track, canvas reads, helpers
-- `obs-fake.mjs`: a stand-in for obs-websocket 5, used by `obs.mjs`
+- `obs-fake.mjs`: a stand-in for obs-websocket 5, used by `obs.mjs`, `obs-source.mjs` and `control.mjs`
 - `fixtures/`: shaders, an image, a video and a lyrics file
 - `music/`: real tracks for `auto.mjs`, not in git (see its README)
 - `out/`: generated files, screenshots and recordings, not in git

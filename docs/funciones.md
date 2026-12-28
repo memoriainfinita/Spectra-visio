@@ -1,6 +1,6 @@
 # SpectraVisio — funciones
 
-Lista de funciones confirmada por mykl el 2026-10-10 y revisada con él el 2026-11-17. Es el contrato del rediseño: lo que no está aquí no entra sin pasar antes por revisión.
+Lista de funciones confirmada por mykl el 2026-10-10 y revisada con él el 2026-11-17. Lo añadido el 2026-12-28 (presets de fábrica, cinco escenas, show, páginas de clips, fuente visual a OBS, control externo e identidad) lo encargó mykl; el detalle lo decidió Claude (`docs/diseno-abierto.md`), sin revisar por mykl. Es el contrato del rediseño: lo que no está aquí no entra sin pasar antes por revisión.
 
 ## Alcance
 
@@ -60,8 +60,9 @@ Lista de funciones confirmada por mykl el 2026-10-10 y revisada con él el 2026-
 - Transiciones con fundido entre visualizaciones
 - Modo automático: cambio por tiempo, por golpe o al cambiar de canción. En pantalla ancha se enciende en Actuación (o con A, Mi panel, MIDI) y los ajustes están en Inspector › Composición; en móvil el interruptor está en ese panel
 - Navegador de visualizaciones: miniaturas, categorías, búsqueda y favoritos
-- Presets guardados, con exportación e importación
-- Escenas en Bibliotecas › Escenas y presets: una de ejemplo, «Espectáculo», que enseña todo lo que hace la app: las 22 visualizaciones en tres capas por familia, ocho columnas con paleta propia que lanzan una de cada capa (osciladores, golpes, bandas con suavizado, clips que esperan al golpe y todos los efectos repartidos entre ellas), moduladores, mandos, variaciones, crossfader y Mi panel; y las que guarda el usuario con su nombre (toda la composición: capas, clips, efectos, mandos y moduladores). Cargar una reemplaza la escena y Ctrl Z la devuelve; entran en la copia de seguridad. Los presets de la capa están debajo, aparte
+- Presets guardados, con exportación e importación, y 42 de fábrica: dos por visualización propia, uno sobrio y otro intenso
+- Escenas en Bibliotecas › Escenas y presets: cinco de ejemplo y las del usuario. «Deriva», lenta y sin golpes; «Club», rítmica, para directo; «Canción», reproductor con título y letras; «Cartel», texto sobre un shader para una sala; y «Espectáculo», que enseña todo lo que hace la app: las 22 visualizaciones en tres capas por familia, ocho columnas con paleta propia que lanzan una de cada capa (osciladores, golpes, bandas con suavizado, clips que esperan al golpe y todos los efectos repartidos entre ellas), moduladores, mandos, variaciones, crossfader y Mi panel; y las que guarda el usuario con su nombre (toda la composición: capas, clips, efectos, mandos y moduladores). Cargar una reemplaza la escena y Ctrl Z la devuelve; entran en la copia de seguridad. Los presets de la capa están debajo, aparte. «Ver un ejemplo», sobre el escenario, carga «Espectáculo» mientras la escena de arranque siga sin tocar
+- Show: todo el espectáculo en un `.spectra.zip` (escena, rótulos, logo, shaders que usa, MIDI, fuentes visuales y, si se quiere, sus vídeos e imágenes). Sin música, lista, atajos ni ajustes. Se abre el archivo o la carpeta, y el aviso lo deshace
 - Capas superpuestas: título de la canción, letras sincronizadas (LRC), logo o imagen, texto
 
 ## F. Directo / VJ
@@ -74,6 +75,8 @@ Lista de funciones confirmada por mykl el 2026-10-10 y revisada con él el 2026-
 - Lanzar clips al pulsar o al siguiente golpe
 - Menú de clip con clic derecho: lanzar, guardar la capa aquí, copiar, pegar, renombrar y vaciar; el nombre por defecto es el de la visualización
 - Columnas de clips con nombre y lanzables con una nota MIDI, además de las teclas numéricas; las columnas se lanzan también desde la cabecera de la rejilla de Clips, no desde Actuación
+- Páginas de clips: hasta 8 de 9 columnas. Teclas, MIDI y control externo actúan sobre la que se ve; cambiar de página no detiene lo que suena
+- Control externo: otro programa lanza clips y columnas, mueve opacidades, crossfader y mandos, carga escenas y cambia el texto. Por OBS (obs-websocket) o por OSC y HTTP con un puente que corre en el equipo (`tools/bridge/`). Apagado de serie; no da acceso a archivos, ajustes ni grabación
 - Mi panel: los controles de la app se arrastran a sus celdas desde el modo Editar
 - El aviso de deshacer dice qué se deshizo cuando fue una sola cosa
 - Borrar una escena guardada, un preset, un shader o la grabación conservada, y vaciar la lista, se deshace durante ocho segundos con el botón del aviso o con Ctrl Z
@@ -84,6 +87,7 @@ Lista de funciones confirmada por mykl el 2026-10-10 y revisada con él el 2026-
 ## G. OBS / streaming
 
 - Fuente para OBS por URL, sin interfaz, con fondo transparente o negro; la imagen la dibuja la fuente de navegador de OBS; el análisis y los controles llegan de la app abierta en el navegador, por obs-websocket. El audio no viaja por ahí: se captura en OBS aparte (por ejemplo, captura de salida de aplicación del navegador)
+- La fuente visual de las capas llega a OBS en imágenes: las quietas, enteras; vídeo, cámara y TV, hasta 25 por segundo a 360p, 540p o 720p. Sin sonido. Se puede apagar
 - Resolución fija y perfiles de calidad
 - Grabación de la salida a vídeo con audio
 
@@ -103,18 +107,13 @@ Lista de funciones confirmada por mykl el 2026-10-10 y revisada con él el 2026-
 - Despliegue en GitHub Pages con GitHub Actions; ruta base relativa en Vite
 - Tests de la lógica de audio y análisis
 
-## Decidido, pendiente de diseño
-
-- Show completo: guardar y exportar todo el espectáculo como `.spectra`; su contenido y su carpeta se diseñan con mykl antes de implementar
-- Fuente visual hacia OBS: se decide tras la ronda de revisión y con un OBS real
-
 ## Fuera de alcance
 
 - WebGPU: WebGL2 cubre la lista; un segundo motor solo añade mantenimiento
-- Control remoto desde el móvil: GitHub Pages es estático y emparejar dispositivos exige códigos QR en ambos sentidos o un servidor de terceros
+- Control remoto desde el móvil: GitHub Pages es estático y emparejar dispositivos exige códigos QR en ambos sentidos o un servidor de terceros. Lo cubrirá Spectra Remote con el protocolo del control externo
 - Spotify, YouTube y servicios con DRM: solo mediante captura de pestaña o de audio del sistema
 - Spout, Syphon y NDI: hacia OBS, fuente de navegador o captura de ventana
-- OSC y Ableton Link: necesitan un puente nativo
+- Ableton Link: necesita un puente nativo
 - Lanzar clips al compás: en directo la app no sabe dónde cae el primer tiempo del compás
 - Varias grabaciones guardadas en la app: el archivo se descarga al parar y la última queda para recuperarla
 

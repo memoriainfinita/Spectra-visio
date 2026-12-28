@@ -13,6 +13,7 @@ SpectraVisio draws the image in a **browser source** of OBS. The app has to stay
 If the source says it is waiting, the connection is not made yet. Once it is, the OBS source shows the image and follows the app.
 
 - **The sound does not go through the source.** Capture it in OBS apart, for example with an application audio capture of the browser
+- **Visual sources:** the images, videos, camera and channels of your layers reach OBS too, the moving ones at up to 25 frames per second and without their sound. **Visual source video** sets their size (360p, 540p or 720p), and **Send the visual source** turns them off
 - **From the web version (GitHub Pages):** the browser may ask for permission to reach your local network, because OBS runs on your computer. Allow it
 - **Resolution:** **Format** in the same menu fixes it from automatic up to 4K
 

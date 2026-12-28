@@ -1,6 +1,6 @@
 ---
 created: 2026-09-29
-last_updated: 2026-12-27
+last_updated: 2026-12-28
 ---
 
 # Spectra-visio — state
@@ -13,33 +13,36 @@ Visualizador de audio en tiempo real para navegador, reconstruido desde cero en 
 
 ## Status
 
-**Retomar por:** esperar lo que digan los usuarios y arreglar lo que salga. Lo que mykl no llegó a probar está en «Sin probar» (reproductor con música real, OBS y grabación, móvil real, sonido por fuente con un canal de TV real). Mykl revisó el 2026-11-17: Firefox (arreglos del 11-16, H6, H1, ventana minimizada), uso libre como directo, MIDI y dos pantallas: todo bien.
+**Retomar por:** la revisión de mykl de lo del 2026-12-28 (lista en «Ronda»), que está en local y sin subir. GitHub y Pages siguen en la versión anterior: sin presets de fábrica y con una sola escena de ejemplo. Subir, solo cuando mykl lo diga.
 
-**Fase:** terminado por ahora (dicho por mykl el 2026-11-20: queda publicada y se espera a ver qué dicen los usuarios; antes, en progreso). Las funciones nuevas, las decisiones abiertas y el «show completo» esperan a ese uso real.
+**Fase:** terminado por ahora (dicho por mykl el 2026-11-20: queda publicada y se espera a ver qué dicen los usuarios; antes, en progreso). El 2026-12-28 mykl encargó «hacer todo lo abierto» y aprobó diseñar e implementar los ocho puntos de `docs/diseno-abierto.md`; la fase no ha cambiado.
 
 - Las 10 fases de `docs/arquitectura.md`, el rediseño de la interfaz (5 fases) y todas las funciones de `docs/funciones.md` están hechos. Base: TypeScript 7, React 19, Vite 8, Vitest 5, store propio, español e inglés, ajustes en IndexedDB, disposición con muelles, CI con despliegue a Pages
+- Hecho el 2026-12-28, con las decisiones de diseño de Claude sin revisar por mykl (`docs/diseno-abierto.md`; cómo funciona, en `docs/arquitectura.md` y `docs/interfaz.md`):
+  - 42 presets de fábrica y botón «Ver un ejemplo»; cinco escenas de ejemplo
+  - Show en `.spectra.zip` y hasta 8 páginas de clips
+  - Fuente visual a OBS, en imágenes
+  - Control externo por obs-websocket, OSC y HTTP, con el puente de `tools/bridge/`
+  - Identidad del ecosistema: colores, Roboto y el prisma
+- Rejilla de clips en pantalla táctil: las celdas se pisaban (72 px en columnas de 41) y un toque podía lanzar la vecina; corregido el 2026-12-28. La versión publicada lo tiene todavía
+- Ronda, para mykl, de lo del 2026-12-28: aspecto de presets, escenas e interfaz con música real; un vídeo y una cámara en un OBS real; un show guardado y abierto en otro navegador; el puente con Spectra Cue OBS o una superficie OSC; móvil real
 - Repo público `memoriainfinita/Spectra-visio`; Pages en https://memoriainfinita.github.io/Spectra-visio/. Subido el 2026-11-17 a petición de mykl: `origin/main` y `main` coinciden (hasta la decisión de la escena de arranque); los arreglos de la auditoría, de los defectos de diseño y el estado ya están en GitHub y Pages los despliega por CI El 2026-11-17 se subió hasta `f80cf89` a petición de mykl, con la escena de ejemplo única; antes de ese push, GitHub estaba en `c8c38f0`.
-- Guía de uso en inglés: `docs/guide/` (índice «quiero… → página» y seis páginas), con capturas en `docs/guide/img/` y la principal en `docs/Spectra-visio-demo.png`, hechas por `scripts/screenshots.mjs` (Playwright, Firefox, inglés, silenciado, pista sintética; `pnpm build`, `pnpm exec vite preview --port 4181` y `node scripts/screenshots.mjs`). Si cambia la interfaz, relanzarlo. Escrita a partir de `funciones.md` y de la interfaz; sin revisar por mykl
-- Comprobaciones del 2026-12-27, sobre los arreglos de la segunda auditoría: typecheck, 296 tests unitarios y build en verde. Batería completa de e2e en Firefox y Chrome: 83 de 92 a la primera; los nueve fallos y `record` se corrigieron o repitieron y pasan en los dos. Los cambios posteriores a la batería son la etiqueta del aviso, el borrado de la grabación y guiones. «En verde» significa que el guion no se colgó ni imprimió `FAIL` (`tests/e2e/README.md`: no son aserciones). Los e2e corren contra `dist`: `pnpm build` antes. Historial de comprobaciones anteriores en `state-history.md`
+- Guía de uso en inglés: `docs/guide/` (índice «quiero… → página» y ocho páginas), con capturas en `docs/guide/img/` y la principal en `docs/Spectra-visio-demo.png`, hechas por `scripts/screenshots.mjs` (Playwright, Firefox, inglés, silenciado, pista sintética; `pnpm build`, `pnpm exec vite preview --port 4181` y `node scripts/screenshots.mjs`). Si cambia la interfaz, relanzarlo. Escrita a partir de `funciones.md` y de la interfaz; sin revisar por mykl
+- Comprobaciones del 2026-12-28, sobre los ocho puntos: typecheck, 352 tests unitarios y build en verde. Batería completa de e2e en Firefox y Chrome: 100 de 104 a la primera. De los cuatro fallos, uno era de la app (`factory-presets` en Chrome: «Helecho» pasaba por fases casi negras; corregido) y los otros de los guiones o del navegador (`browser` y `obs-source` en Firefox, `tv` en Chrome); repetidos, pasan en los dos navegadores. Después de la batería solo cambiaron ese preset, guiones y la rejilla de clips táctil, comprobada con `touch`, `clips`, `pages`, `docks` y `drag`. OBS, solo simulado. «En verde» significa que el guion no se colgó ni imprimió `FAIL` ni errores de la página (`tests/e2e/README.md`). Los e2e corren contra `dist`: `pnpm build` antes. Historial de comprobaciones anteriores en `state-history.md`
 - Auditorías del 2026-11-16 y del 2026-12-27 (Claude, a petición de mykl): entre las dos se ha leído todo el código; hallazgos arreglados. Detalle en `state-history.md`. Lo del 2026-12-27 no lo ha visto mykl
 
-- Escenas de ejemplo (2026-11-17, a petición de mykl): las siete se sustituyeron por una sola, «Espectáculo» (`src/engine/scene/demos.ts`), con una paleta por columna. Mirada en Chrome silenciado y sin música: en silencio varias columnas se ven oscuras, y cómo queda con sonido real no se ha visto. Sin revisar por mykl. `DEMOS` sigue siendo una lista, por si se añade otra. Los presets de Milkdrop no se han tocado
 - Defectos vistos el 2026-11-10, arreglados el 2026-11-16 sin que mykl los haya visto en su Firefox (medidos en Chrome a 1280 × 800, 1000 y 820 px; el porqué en `state-history.md`): barra Actuación cortada y oculta tras Mandos y Mi panel; barra superior pisada a 820 px; Clips con scroll horizontal; escena «Espectáculo completo» quemada a blanco en silencio; «Importar» y «Exportar todos» sin decir que son de presets. Los diseños de fábrica nuevos solo los ve quien no ha tocado los diseños o pulsa Restablecer: el navegador guarda los cuatro de fábrica en cuanto cambia algo, y esos conservan la disposición antigua (mykl, que los tiene guardados, debe restablecer Directo y Portátil). Quedan vistos de esa lista:
   - Clips: con tres capas ya no hace scroll vertical a 1280 × 800 (celdas de 30 px); sigue con cuatro capas o pantallas más bajas. Actuación en dos filas a 1280 px
   - Móvil (<800 px): hecho el 2026-11-17 con la opción A del lienzo que mykl eligió (cinco pestañas abajo, Inspector como hoja, escenario y reproductor siempre a la vista); medido en Chrome emulado a 375 × 812, 360 × 640 y 740 × 360 y en los guiones e2e `touch`, `inspector` y `docks`. No visto en un Android real ni por mykl
   - Escena de arranque: decidido por mykl el 2026-11-17, dos capas (Caleidoscopio en A, Túnel en B, crossfader en A, la 2 no se ve), porque la app arrancará con una visita guiada que la presente. Sustituye al «una capa de partida» del diseño del 2026-10-13. Es el valor de `defaultScene()`
-- Rumbo decidido por mykl el 2026-11-10: app completa (reproductor con visuales, directo y fuente para OBS al mismo nivel; se corrige `0_draft/spectra-ecosystem/vision.md`, que dice «no es un motor de reproducción»); una sola ronda de revisión con los tres usos; el show lo guarda todo (hoy una escena no guarda rótulos, shaders importados, fuente visual ni MIDI) y se exporta como `.spectra`; móvil con el diseño aprobado el 2026-10-13; Safari fuera, así que el móvil es Android
-- Decisiones abiertas, de mykl:
-  - La fuente visual no llega a OBS
-  - Identidad del ecosistema (Roboto, `#1C2932`, verde) sin aplicar en la app
+- Rumbo decidido por mykl el 2026-11-10: app completa (reproductor con visuales, directo y fuente para OBS al mismo nivel; se corrige `0_draft/spectra-ecosystem/vision.md`, que dice «no es un motor de reproducción»); una sola ronda de revisión con los tres usos; el show lo guarda todo (una escena guardada no lleva rótulos, shaders importados, fuente visual ni MIDI) y se exporta como `.spectra` (hecho el 2026-12-28, como `.spectra.zip`); móvil con el diseño aprobado el 2026-10-13; Safari fuera, así que el móvil es Android
+- Decisiones tomadas:
   - Nombre: decidido por mykl el 2026-11-17, «SpectraVisio» (ya lo es en la app, el manifiesto y los documentos); «Spectra-visio» queda solo como nombre del repositorio y de la carpeta
-  - Control externo: `funciones.md` deja fuera OSC y control remoto y la visión del ecosistema prevé que Cue, Core y Remote manejen Visio
   - Decisiones de Claude, revisadas por mykl el 2026-11-17: los efectos de composición leen la fuente de la capa que se elija (selector, por defecto la más alta con fuente); el sonido de cada vídeo o canal es propio y se mezcla (ya no hay un solo sonido de TV); el Inspector sigue sin saltar a los clips lanzados por teclas o MIDI
   - De `a-estudiar.md`, H6 (limitador de destellos) y H1 (aviso de silencio): hechos el 2026-11-17; ver `state-history.md`
 - Documentación desalineada (puesta al día en parte el 2026-11-16 y el 2026-11-20):
   - `funciones.md`: revisada con mykl el 2026-11-17 (líneas caducadas corregidas)
-  - `arquitectura.md`: corregidos el 2026-11-16 «envolvente» como fuente de modulación (el código tiene banda, golpe, oscilador y MIDI) y el `[PENDIENTE]` de Safari (fuera del alcance, decidido el 2026-11-10). El 2026-11-17 se unificó «entrada visual» en «fuente visual», el término de la interfaz. Quedan: «Universal y proyecto» es especificación de interfaz; un `[PENDIENTE]` (OBS desde GitHub Pages)
-  - Visualizaciones: el registro (`src/engine/render/registry.ts`) tiene 23 entradas: 21 propias, Milkdrop y la fuente visual. El README dice 21 propias, que es correcto; `vision.md` del ecosistema dice 23; el texto de la escena de ejemplo (`demo.show.hint`) y `funciones.md` dicen 22, que es la cuenta de las visualizaciones sin la fuente visual (21 propias más Milkdrop)
+  - `arquitectura.md`: queda un `[PENDIENTE]` (OBS desde GitHub Pages)
   - El botón «Copiar … a tus shaders» se llama así porque cinco guiones buscan «Añadir»
 - Revisados por mykl el 2026-11-17, todo bien: menú de clip, columnas con nombre y lanzables por teclas y nota MIDI, ventana de muelle real y guardado al cerrar, escenas de ejemplo con Ctrl Z, uso libre como directo.
 - Sin revisar por mykl (en la ronda): fases 1 a 5 del rediseño (la 1 la probó el 2026-10-14 sin confirmarla como revisada); cambio de la fuente visual con música real; fuente por capa (Contenido y Fuente en el Inspector); revisión de flujos (nombres, Lista en Audio, Escenas guardadas, shaders que leen la fuente); shaders de ejemplo; repaso de duplicados; descripciones cortas de Ajustes (las escribió Claude a partir de las ayudas); fases 9 y 10 (OBS real, grabación, móvil real, instalar la app, calidad adaptativa)
@@ -64,7 +67,7 @@ Visualizador de audio en tiempo real para navegador, reconstruido desde cero en 
 - [ui] Deslizadores que disparan trabajo caro: valor local mientras se arrastra y acción en el `change` nativo. Confirmed 2026-10.
 - [ui] El escenario no se vuelve a montar al cambiar de disposición: la pantalla completa cruza el límite de 800 px y un escenario nuevo la cerraría. Confirmed 2026-10.
 - [ui] Cada panel se monta una vez en su nodo (`src/ui/dock/panels.tsx`) y las disposiciones solo lo mueven con `PanelSlot`; un panel en un solo sitio a la vez. Confirmed 2026-10.
-- [test] En cada iteración, solo las comprobaciones de lo tocado (`pnpm e2e radio settings`, unos minutos); la batería completa (`pnpm e2e`, unos 40 min) solo antes de la ronda de revisión de mykl o de publicar. Pedido por mykl el 2026-10-12, no por primera vez. Confirmed 2026-10.
+- [test] En cada iteración, solo las comprobaciones de lo tocado (`pnpm e2e radio settings`, unos minutos); la batería completa (`pnpm e2e`, una hora larga) solo antes de la ronda de revisión de mykl o de publicar. Pedido por mykl el 2026-10-12, no por primera vez. Confirmed 2026-10.
 - [test] Tras cambiar la interfaz, `pnpm build` y las comprobaciones afectadas: los guiones de `tests/e2e/` llevan el registro de lo que funcionaba. Cada uno sigue la interfaz actual (pestañas, capas numeradas); los paneles de todas las pestañas, los menús de la barra y la ventana de Ajustes se muestran a la vez con `reveal` (`[role=tabpanel]` y `[data-reveal]`). Confirmed 2026-10.
 - [test] Pruebas en navegador siempre silenciadas: Chrome `--mute-audio`, Firefox `media.volume_scale` a 0. Confirmed 2026-10.
 - [test] Música real para calibrar: pistas CC BY de incompetech, decodificadas con ffmpeg a f32 para probar el análisis en Node. Confirmed 2026-10.
@@ -78,12 +81,8 @@ Visualizador de audio en tiempo real para navegador, reconstruido desde cero en 
 ## TODO
 
 - [ ] Atender lo que salga del uso real: issues de GitHub y lo que mykl vea al usarla
-- [ ] `vision.md` del ecosistema (`0_draft/spectra-ecosystem`): editado el 2026-11-17 (Visio es app completa) y sin commit en ese proyecto
-- [ ] `arquitectura.md`: resto de cifras y nombres al día; especificación de interfaz aparte
+- [ ] Investigar el error de consola de la web publicada, «An unknown error occurred when fetching the script.», visto el 2026-12-28
 
 ## Aparcado
 
 - Resto de la ronda de revisión de mykl con música real: reproductor (lista, gapless, radios, Audius, letras), OBS y grabación también desde Pages (pide el permiso de red local; mykl vio llegar la imagen a OBS el 2026-11-17), móvil real (instalar la app falla con «ya está instalada»: revisar por adb qué hay instalado; falta la calidad adaptativa en su equipo), lo de «Sin revisar por mykl» y el sonido por fuente con un canal de TV real. Aparcado el 2026-11-20 al dar la app por terminada por ahora
-- Show completo: diseño de qué guarda (rótulos, shaders importados, fuentes visuales, MIDI) y de la carpeta `visio/` de `.spectra`; aprobación de mykl antes de implementar
-- Decisiones abiertas de Status (fuente visual a OBS, identidad del ecosistema, control externo)
-- Más de 9 columnas de clips (preguntado por mykl el 2026-11-17). Hoy el límite es de diseño: `CLIP_COLUMNS = 9` en `src/engine/scene/limits.ts`, porque cada columna se lanza con una tecla del 1 al 9 y tiene su nota MIDI. Esquema pensado: páginas de nueve columnas, con las teclas 1 a 9 y el MIDI siempre sobre la página activa y un control para cambiar de página. Hay que decidir teclas, MIDI, rejilla y migración de escenas guardadas

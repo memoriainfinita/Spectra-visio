@@ -13,11 +13,13 @@ The screen has the stage in the middle, with the layers and the libraries on the
 | I want to… | Page |
 |------------|------|
 | Play music, or use the microphone, a tab, a radio or a stream | [Play music and pick a source](play-music.md) |
-| See everything the app does at once | [Try the example scene](example-scene.md) |
+| See what the app does, or start from something made | [Try the examples and presets](example-scene.md) |
 | Build my own picture from layers, clips, effects and a camera or video | [Compose your own](compose.md) |
 | Make parameters move with the music, or put them on a knob | [Make it move with the music](modulate.md) |
 | Run a live show: crossfader, columns, strobe, MIDI, a projector | [Perform live](perform.md) |
 | Send the image to OBS, or record it | [OBS and recording](obs-and-recording.md) |
+| Take a whole show to another computer | [Shows](shows.md) |
+| Run the app from a cue program, OSC or HTTP | [External control](external-control.md) |
 
 ## If something does not work
 
